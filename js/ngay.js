@@ -16,7 +16,7 @@ const BEATS = [
 const AT = [0.28, 0.5, 0.72, 0.94], STEP = 0.22; // điểm giữa của từng buổi trên đoạn cuộn
 
 export const dayStage = (hero, festive) => html`<section class="day"><div class="pin"><div class="scn" aria-hidden="true">${BEATS.map(([k]) => html`<i class="${k}"></i>`)}${festive && html`<i class="fest"></i>`}</div>
-  <div class="say first">${hero}</div>${BEATS.map(([k, t, h, p], i) => html`<div class="say gio ${k}"><time>${t}</time><h2>${h}</h2><p>${p}</p><div class="demo" aria-hidden="true">${CARD[k]}</div>${i === 3 && html`<a class="btn big" href="/hoc-thu">Vào học</a>`}</div>`)}
+  <div class="say first">${hero}</div>${BEATS.map(([k, t, h, p], i) => html`<div class="say gio ${k}"><time>${t}</time><h2>${h}</h2><p>${p}</p><div class="demo" aria-hidden="true">${CARD[k]}</div>${i === 3 && html`<a class="btn big" href="/hoc-thu">Học thử ngay</a>`}</div>`)}
   <div class="times"><s></s>${BEATS.map(([, t, h], i) => html`<button type="button" data-go="${i}" aria-label="${t}, ${h}">${t}</button>`)}</div></div></section>`;
 
 const cl = (x) => Math.min(1, Math.max(0, x)), ramp = (p, a, b) => { const t = cl((p - a) / (b - a)); return t * t * (3 - 2 * t); };

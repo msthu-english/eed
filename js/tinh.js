@@ -1,22 +1,22 @@
 // Bản dùng thử: thay máy chủ bằng dữ liệu lưu ngay trong trình duyệt (cùng cách tính với server/api.mjs)
-import { enter, leave, resume, who } from "./khoa.js";
+import { content, enter, leave, resume, who } from "./khoa.js";
 let catalog = [], course, gamePool, lesson, outline, reviewItem, summary, words;
 import { THEMES } from "./theme.js";
-const KEY = () => "eed-thu:" + who.id, DAY = 864e5, dayOf = (t = Date.now()) => new Date(t + 7 * 36e5).toISOString().slice(0, 10);
+const KEY = () => "eed-thu:" + (who?.id || "khach"), DAY = 864e5, dayOf = (t = Date.now()) => new Date(t + 7 * 36e5).toISOString().slice(0, 10);
 let mem = null;
-/** Mở xong khóa mới nạp bài học và tiến độ của đúng tài khoản đó. */
-async function ready() { ({ catalog, course, gamePool, lesson, outline, reviewItem, summary, words } = await import("./noidung.js")); try { mem = JSON.parse(localStorage.getItem(KEY())); } catch { mem = null; } }
-const keep = () => { if (who) try { mem ? localStorage.setItem(KEY(), JSON.stringify(mem)) : localStorage.removeItem(KEY()); } catch { /* bộ nhớ đầy hoặc bị chặn */ } };
+/** Nạp bài học và tiến độ của người đang dùng (chưa đăng nhập là khách). */
+async function ready() { await content(); ({ catalog, course, gamePool, lesson, outline, reviewItem, summary, words } = await import("./noidung.js")); try { mem = JSON.parse(localStorage.getItem(KEY())); } catch { mem = null; } }
+const keep = () => { try { mem ? localStorage.setItem(KEY(), JSON.stringify(mem)) : localStorage.removeItem(KEY()); } catch { /* bộ nhớ đầy hoặc bị chặn */ } };
 const need = (ok, m, code) => { if (!ok) throw Object.assign(new Error(m), { code }); }, me = () => { need(mem, "Hãy chọn lộ trình trước.", "auth"); return mem; };
 const due = (u) => Object.entries(u.cards).filter(([k, c]) => c[1] <= Date.now() && words.has(k)).sort((a, b) => a[1][1] - b[1][1]);
-const pub = (u) => u && { id: who.id.slice(0, 8), email: "", name: u.name, role: "user", track: u.track, course: u.course, goal: u.goal, xp: u.xp, tracks: catalog.map((t) => t.id), remind: "", theme: u.theme, pro: true, proUntil: 0, streak: [dayOf(), dayOf(Date.now() - DAY)].includes(u.last) ? u.streak : 0, today: u.days[dayOf()]?.[0] || 0, due: due(u).length };
+const pub = (u) => u && { id: who?.id.slice(0, 8) || "khach", email: "", name: u.name, role: "user", track: u.track, course: u.course, goal: u.goal, xp: u.xp, tracks: catalog.map((t) => t.id), remind: "", theme: u.theme, pro: true, proUntil: 0, streak: [dayOf(), dayOf(Date.now() - DAY)].includes(u.last) ? u.streak : 0, today: u.days[dayOf()]?.[0] || 0, due: due(u).length };
 function addXp(u, xp, sec) { const t = dayOf(); u.streak = u.last === t ? u.streak : u.last === dayOf(Date.now() - DAY) ? u.streak + 1 : 1; u.last = t; u.xp += xp; const d = (u.days[t] ||= [0, 0]); d[0] += xp; d[1] += sec; }
 const low = (a) => new Set((a || []).map((w) => String(w).toLowerCase())), pick = (b) => { const c = course(b.course); need(c && c.track === b.track, "Hãy chọn lộ trình và lớp học."); return c; };
 const R = {
   "POST login": async (_, b) => { await enter(b.user, b.password); await ready(); return {}; },
-  "POST logout": () => { leave(); mem = null; return {}; },
-  "GET config": async () => { if (!mem && (await resume())) await ready(); return ({ user: pub(mem), ready: !!who, name: who?.name || "", tracks: catalog, trial: true, support: "", business: "", mail: false, dip: "auto", plans: { month: { name: "", amount: 0 }, year: { name: "", amount: 0 } } }); },
-  "POST register": (_, b) => { need(who, "Bạn cần đăng nhập.", "auth"); const c = pick(b), name = String(b.name || "").trim().slice(0, 60); need(name, "Hãy nhập tên."); mem = { name, track: c.track, course: c.id, goal: 30, theme: "", xp: 0, streak: 0, last: "", days: {}, done: {}, cards: {}, games: {}, gx: {} }; return { user: pub(mem) }; },
+  "POST logout": async () => { leave(); await ready(); return {}; },
+  "GET config": async () => { if (!catalog.length) { await resume(); await ready(); } return ({ user: pub(mem), ready: !!who, name: who?.name || "", tracks: catalog, trial: true, support: "", business: "", mail: false, dip: "auto", plans: { month: { name: "", amount: 0 }, year: { name: "", amount: 0 } } }); },
+  "POST register": (_, b) => { const c = pick(b), name = String(b.name || "").trim().slice(0, 60); need(name, "Hãy nhập tên."); mem = { name, track: c.track, course: c.id, goal: 30, theme: "", xp: 0, streak: 0, last: "", days: {}, done: {}, cards: {}, games: {}, gx: {} }; return { user: pub(mem) }; },
   "PATCH me": (_, b) => { const u = me(); if (b.course !== undefined) { const c = pick(b); u.track = c.track; u.course = c.id; } if (b.name !== undefined) { need(String(b.name).trim(), "Hãy nhập tên."); u.name = String(b.name).trim().slice(0, 60); } if (b.goal !== undefined) u.goal = b.goal; if (b.theme !== undefined) { need(!b.theme || THEMES.some((t) => t.id === b.theme), "Không có theme này."); u.theme = b.theme; } return { user: pub(u) }; },
   "POST me/delete": () => { mem = null; return {}; },
   "GET me/stats": () => { const u = me(), cs = Object.values(u.cards); return { week: Array.from({ length: 7 }, (_, i) => dayOf(Date.now() - (6 - i) * DAY)).map((day) => ({ day, xp: u.days[day]?.[0] || 0, seconds: u.days[day]?.[1] || 0 })), lessons: Object.keys(u.done).length, words: { n: cs.length, known: cs.filter((c) => c[0] >= 4).length }, minutes: Math.round(Object.values(u.days).reduce((s, d) => s + d[1], 0) / 60) }; },

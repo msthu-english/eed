@@ -49,7 +49,7 @@ const landHead = () => html`<header><a class="logo" href="/"><img src="/eed/bran
 function landing() {
   app.innerHTML = html`<div class="land" data-track="work">${landHead()}
     ${dayStage(html`${dip && html`<p class="wish">${icon("star")}<span>${dip.en} · ${dip.vi}</span></p>`}<h1>Học tiếng Anh đúng thứ bạn cần dùng</h1><p class="lead">Đi làm, thi TOEIC hay theo chương trình ở trường, mỗi người một lộ trình riêng.</p>
-      ${cfg.trial ? html`<div class="go2"><a class="btn big" href="/dang-nhap">Đăng nhập</a></div><p class="mut">Tài khoản do người quản lý cấp</p>` : html`<div class="go2"><a class="btn big" href="/hoc-thu">Học thử ngay</a><a class="btn big ghost" href="/dang-ky">Tạo tài khoản</a></div><p class="mut">Học thử không cần tài khoản</p>`}`, dip)}
+      <div class="go2"><a class="btn big" href="/hoc-thu">Học thử ngay</a><a class="btn big ghost" href="/dang-ky">${cfg.trial ? "Chọn lộ trình" : "Tạo tài khoản"}</a></div><p class="mut">Học thử không cần tài khoản</p>`, dip)}
     ${!cfg.trial && html`<section class="price"><h2>Học thử thoải mái, thích thì mở Pro</h2><div class="plans"><div class="plan"><h3>Miễn phí</h3><p class="amt">0đ</p><ul><li>Các Unit đầu của mọi lộ trình</li><li>Ôn từ vựng mỗi ngày</li><li>Sổ từ và chuỗi ngày học</li><li>Lớp học: giáo viên giao bài, xem kết quả</li></ul><a class="btn ghost" href="/dang-ky">Tạo tài khoản</a></div>
       <div class="plan main"><h3>Pro</h3><p class="amt">${money(cfg.plans.month.amount)}<small>/tháng</small></p><p>hoặc ${money(cfg.plans.year.amount)}/năm</p><ul><li>Mở toàn bộ Unit của cả 4 lộ trình</li><li>Đề thi thử có tính giờ</li><li>Không tự động gia hạn</li></ul><a class="btn" href="/dang-ky">Bắt đầu miễn phí</a></div></div></section>`}${foot()}</div>`;
   driveDay(app);
@@ -86,13 +86,13 @@ async function entered(u) {
 }
 function register() {
   const p = store.get("pending"), track = p?.track || demo;
-  if (cfg.trial) { authPage(html`<form class="card"><h1>Chọn lộ trình</h1>${picker(track, p?.course)}<label>Tên của bạn<input name="name" value="${cfg.name}" autocomplete="given-name" maxlength="60" required></label><p class="mut">Tiến độ chỉ lưu trên máy này.</p><p class="err" role="alert"></p><button class="btn big">Bắt đầu học</button></form>`); bindPicker(app); return onForm($("form"), async (f) => entered((await api("register", f)).user)); }
+  if (cfg.trial) { authPage(html`<form class="card"><h1>Chọn lộ trình</h1>${picker(track, p?.course)}<label>Tên của bạn<input name="name" value="${cfg.name}" autocomplete="given-name" maxlength="60" required></label><p class="mut">Tiến độ chỉ lưu trên máy này.</p><p class="err" role="alert"></p><button class="btn big">Bắt đầu học</button>${!cfg.ready && html`<p>Đã có tài khoản? <a href="/dang-nhap">Đăng nhập</a></p>`}</form>`); bindPicker(app); return onForm($("form"), async (f) => entered((await api("register", f)).user)); }
   authPage(html`<form class="card"><h1>Tạo tài khoản</h1>${picker(track, p?.course)}<label>Tên của bạn<input name="name" autocomplete="name" maxlength="60" required></label><p class="mut kidnote">Người học dưới 16 tuổi: phụ huynh đăng ký bằng email của mình.</p><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Mật khẩu (ít nhất 8 ký tự)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="tick"><input type="checkbox" name="agree" required><span>Tôi đồng ý với <a href="/dieu-khoan" target="_blank">điều khoản</a> và <a href="/rieng-tu" target="_blank">cách xử lý dữ liệu</a>.</span></label><p class="err" role="alert"></p><button class="btn big">Tạo tài khoản</button><p>Đã có tài khoản? <a href="/dang-nhap">Đăng nhập</a></p></form>`);
   bindPicker(app); onForm($("form"), async (f) => entered((await api("register", { ...f, agree: !!f.agree })).user));
 }
 function login() {
-  if (cfg.trial) { authPage(html`<form class="card"><h1>Đăng nhập</h1><label>Tên đăng nhập<input name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label><p class="err" role="alert"></p><button class="btn big">Đăng nhập</button><p class="mut">Chưa có tài khoản hoặc quên mật khẩu? Hãy liên hệ người quản lý.</p></form>`); return onForm($("form"), async (f) => { await api("login", f); cfg = await api("config"); user = cfg.user; go(user ? "/hoc" : "/dang-ky", true); }); }
+  if (cfg.trial) { authPage(html`<form class="card"><h1>Đăng nhập</h1><label>Tên đăng nhập<input name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label><p class="err" role="alert"></p><button class="btn big">Đăng nhập</button><p class="mut">Quên mật khẩu? Hãy liên hệ người quản lý.</p><p>Chưa có tài khoản? <a href="/hoc-thu">Học thử ngay</a></p></form>`); return onForm($("form"), async (f) => { await api("login", f); cfg = await api("config"); user = cfg.user; go(user ? "/hoc" : "/dang-ky", true); }); }
   authPage(html`<form class="card"><h1>Đăng nhập</h1><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Mật khẩu<input name="password" type="password" autocomplete="current-password" required></label><p class="err" role="alert"></p><button class="btn big">Đăng nhập</button><p>Chưa có tài khoản? <a href="/dang-ky">Tạo tài khoản</a></p>${cfg.mail ? html`<p><a href="/quen-mat-khau">Quên mật khẩu?</a></p>` : html`<p class="mut">Quên mật khẩu? ${cfg.support ? `Nhắn ${cfg.support} từ email đã đăng ký` : "Liên hệ người quản lý"} để nhận liên kết đặt lại.</p>`}</form>`);
   onForm($("form"), async (f) => entered((await api("login", f)).user));
 }
@@ -202,10 +202,10 @@ async function stats() {
 }
 /** Bản dùng thử: không có tài khoản nên chỉ có lộ trình, theme và xóa dữ liệu trên máy. */
 function trialAccount() {
-  shell(html`<h1>Cài đặt</h1><div class="cols"><section class="card row"><div><h2>${cfg.name}</h2><p>Tiến độ chỉ lưu trong trình duyệt của máy này, không gửi đi đâu.</p></div><button type="button" class="btn ghost" data-out>Đăng xuất</button></section><form class="card tall" id="f1"><h2>Lộ trình học</h2>${picker(user.track, user.course)}<label>Tên<input name="name" value="${user.name}" maxlength="60" required></label><label>Mục tiêu mỗi ngày<select name="goal">${[[15, "Nhẹ nhàng, 1 bài"], [30, "Đều đặn, 2 bài"], [50, "Nghiêm túc, 3 bài"], [100, "Tăng tốc, 5 bài trở lên"]].map(([v, t]) => html`<option value="${v}" ${v === user.goal ? "selected" : ""}>${t}</option>`)}</select></label><p class="err" role="alert"></p><button class="btn">Lưu thay đổi</button></form>
+  shell(html`<h1>Cài đặt</h1><div class="cols"><section class="card row"><div><h2>${cfg.name || user.name}</h2><p>Tiến độ chỉ lưu trong trình duyệt của máy này, không gửi đi đâu.</p></div>${cfg.ready ? html`<button type="button" class="btn ghost" data-out>Đăng xuất</button>` : html`<a class="btn ghost" href="/dang-nhap">Đăng nhập</a>`}</section><form class="card tall" id="f1"><h2>Lộ trình học</h2>${picker(user.track, user.course)}<label>Tên<input name="name" value="${user.name}" maxlength="60" required></label><label>Mục tiêu mỗi ngày<select name="goal">${[[15, "Nhẹ nhàng, 1 bài"], [30, "Đều đặn, 2 bài"], [50, "Nghiêm túc, 3 bài"], [100, "Tăng tốc, 5 bài trở lên"]].map(([v, t]) => html`<option value="${v}" ${v === user.goal ? "selected" : ""}>${t}</option>`)}</select></label><p class="err" role="alert"></p><button class="btn">Lưu thay đổi</button></form>
     <section class="card row"><div><h2>Theme</h2><p>${THEMES.find((t) => t.id === user.theme)?.name || "Mặc định, đổi theo dịp lễ"}.</p></div><a class="btn ghost" href="/theme">Đổi theme</a></section><section class="card row"><div><h2>Xóa dữ liệu</h2><p>Xóa toàn bộ tiến độ trên máy này.</p></div><button type="button" class="btn red" data-wipe>Xóa</button></section></div>${foot()}`, "wide");
   bindPicker($("#f1")); onForm($("#f1"), async (f) => { user = (await api("me", { ...f, goal: +f.goal }, "PATCH")).user; toast("Đã lưu thay đổi."); trialAccount(); });
-  $("[data-out]").onclick = async () => { await api("logout", {}); cfg = await api("config"); user = null; go("/", true); };
+  if (cfg.ready) $("[data-out]").onclick = async () => { await api("logout", {}); cfg = await api("config"); user = cfg.user; go("/", true); };
   $("[data-wipe]").onclick = async () => { if (!confirm("Xóa toàn bộ tiến độ trên máy này? Không khôi phục được.")) return; await api("me/delete", {}); for (const k of ["do:" + user.id, "lop:" + user.id, "pending"]) store.set(k, null); user = null; cfg.user = null; go("/dang-ky", true); };
 }
 function account() {
@@ -290,7 +290,7 @@ const terms = () => legal("Điều khoản sử dụng", [
   ["Hoàn tiền", `Nếu đã trả tiền mà Pro không mở hoặc không dùng được do lỗi của chúng tôi, hãy liên hệ ${cfg.support || "bộ phận hỗ trợ"} để được xử lý hoặc hoàn tiền.`],
   ["Bản quyền", "Bài học, giọng đọc và tranh chỉ dùng cho việc học cá nhân. Không sao chép để bán hoặc đăng lại."],
 ]);
-const privacy = () => legal("Quyền riêng tư", cfg.trial ? [["Dữ liệu trên máy bạn", "Mật khẩu được kiểm tra ngay trên máy bạn, không gửi đi đâu. Tên, tiến độ học và theme chỉ lưu trong trình duyệt. Chúng tôi không nhận được dữ liệu đó. Muốn xóa, vào mục Tài khoản rồi bấm Xóa."], ["Nơi đặt trang", "Trang đặt trên GitHub Pages. Như mọi trang web, GitHub có thể ghi lại địa chỉ mạng của người truy cập."], ["Micro", "Khi bạn bấm nút nói, trình duyệt (ví dụ Chrome) chuyển giọng nói thành chữ bằng dịch vụ của hãng làm trình duyệt. Chúng tôi không nhận bản ghi âm."]] : [
+const privacy = () => legal("Quyền riêng tư", cfg.trial ? [["Dữ liệu trên máy bạn", "Nếu bạn đăng nhập, mật khẩu được kiểm tra ngay trên máy bạn, không gửi đi đâu. Tên, tiến độ học và theme chỉ lưu trong trình duyệt. Chúng tôi không nhận được dữ liệu đó. Muốn xóa, vào mục Tài khoản rồi bấm Xóa."], ["Nơi đặt trang", "Trang đặt trên GitHub Pages. Như mọi trang web, GitHub có thể ghi lại địa chỉ mạng của người truy cập."], ["Micro", "Khi bạn bấm nút nói, trình duyệt (ví dụ Chrome) chuyển giọng nói thành chữ bằng dịch vụ của hãng làm trình duyệt. Chúng tôi không nhận bản ghi âm."]] : [
   ["Dữ liệu chúng tôi lưu", "Tên, email, mật khẩu (đã mã hóa một chiều), lộ trình học, kết quả bài học và đơn mua Pro. Nếu bạn bật nhắc học, chúng tôi lưu giờ nhắc và địa chỉ nhận thông báo của thiết bị. Nếu bạn nhập email phụ huynh, chúng tôi lưu email đó. Chúng tôi không lưu số thẻ hay tài khoản ngân hàng của bạn."],
   ["Mục đích", "Chỉ để đăng nhập, lưu tiến độ, nhắc ôn từ và mở gói Pro. Chúng tôi không bán dữ liệu và không chạy quảng cáo theo dõi."],
   ["Lớp học", "Khi bạn tự nhập mã để vào lớp, giáo viên của lớp thấy tên, ngày học gần nhất, điểm, kết quả bài học và những từ cả lớp hay sai. Giáo viên không thấy email. Rời lớp lúc nào cũng được, sau đó giáo viên không xem được nữa."],
@@ -311,18 +311,17 @@ async function route() {
   try {
     if (!cfg) { cfg = await api("config"); user = cfg.user; }
     dress();
-    if (cfg.trial && !user && !["/", "/dang-nhap", "/rieng-tu", ...(cfg.ready ? ["/dang-ky"] : [])].includes(p)) return go(cfg.ready ? "/dang-ky" : "/dang-nhap", true);
     if (cfg.trial && !user && cfg.ready && p === "/dang-nhap") return go("/dang-ky", true);
     if (cfg.trial && /^\/(thi|phong|thi-dua|lop|nang-cap|quan-tri|nhac-hoc|bao-cao|dau-vao|dieu-khoan|quen-mat-khau|dat-lai-mat-khau)(\/|$)/.test(p)) return go(user ? "/hoc" : "/", true);
     const les = /^\/bai\/([\w-]+)$/.exec(p); delete app.dataset.track; if (les) { scrollTo(0, 0); return await lessonPage(les[1]); }
     const lv = /^\/(thi|phong)(?:\/(\d{6}))?$/.exec(p);
     if (lv && (lv[1] === "thi" || lv[2])) { if (lv[1] === "phong" && !user) return go("/dang-nhap", true); document.title = "Thi đua · English Every Day"; scrollTo(0, 0); const off = await (lv[1] === "thi" ? joinPage : hostPage)(app, lv[2], { go, store, user }); if (mine === turn) endLesson = off; else if (off) off(); return; }
     const gm = /^\/choi\/(\w+)\/([\w-]+)$/.exec(p); if (gm && Object.hasOwn(GAMES, gm[1])) { scrollTo(0, 0); return await gamePage(gm[1], gm[2]); }
-    if (user && ["/", "/hoc-thu", "/dang-ky", "/dang-nhap"].includes(p)) return go("/hoc", true);
+    if (user && ["/", "/hoc-thu", "/dang-ky", "/dang-nhap"].includes(p) && !(cfg.trial && !cfg.ready && p === "/dang-nhap")) return go("/hoc", true);
     if (!user && p === "/lop") { const ma = new URLSearchParams(location.search).get("ma"); if (ma) store.set("lop", ma.slice(0, 10)); }
     const tc = /^\/lop\/(\d+)$/.exec(p); if (tc) { if (!user) return go("/dang-nhap", true); document.title = "Lớp học · English Every Day"; await teachPage(tc[1], { shell, go, cfg, user }); if (mine === turn) scrollTo(0, 0); return; }
     if (p === "/bao-cao" && new URLSearchParams(location.search).get("k")) { document.title = "Kết quả học · English Every Day"; await parentPage(app); if (mine === turn) scrollTo(0, 0); return; }
-    if (!user && MINE[p]) return go("/dang-nhap", true);
+    if (!user && MINE[p]) return go(cfg.trial ? "/dang-ky" : "/dang-nhap", true);
     const page = MINE[p] || PAGES[p]; if (!page) return go(user ? "/hoc" : "/", true);
     document.title = page[0] ? `${page[0]} · English Every Day` : "English Every Day: tự học tiếng Anh theo mục tiêu";
     await page[1](); if (mine === turn) scrollTo(0, 0);
