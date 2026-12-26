@@ -45,7 +45,9 @@ const DEMO = {
 };
 let demo = "work";
 const FIRST = { work: "w-greet-1", toeic: "t-office-words-1", kids: "k3-1-1", school: "s6-1-1" };
-const landHead = () => html`<header><a class="logo" href="/"><img src="/eed/brand/logo-ngang.svg" alt="English Every Day" width="135" height="44"></a><a class="btn ghost" href="/dang-nhap">Đăng nhập</a></header>`;
+/** Bản học thử chưa cấp tài khoản nào thì không nhắc tới đăng nhập. */
+const noLogin = () => cfg.trial && !cfg.accounts;
+const landHead = () => html`<header><a class="logo" href="/"><img src="/eed/brand/logo-ngang.svg" alt="English Every Day" width="135" height="44"></a>${!noLogin() && html`<a class="btn ghost" href="/dang-nhap">Đăng nhập</a>`}</header>`;
 function landing() {
   app.innerHTML = html`<div class="land" data-track="work">${landHead()}
     ${dayStage(html`${dip && html`<p class="wish">${icon("star")}<span>${dip.en} · ${dip.vi}</span></p>`}<h1>Học tiếng Anh đúng thứ bạn cần dùng</h1><p class="lead">Đi làm, thi TOEIC hay theo chương trình ở trường, mỗi người một lộ trình riêng.</p>
@@ -86,7 +88,7 @@ async function entered(u) {
 }
 function register() {
   const p = store.get("pending"), track = p?.track || demo;
-  if (cfg.trial) { authPage(html`<form class="card"><h1>Chọn lộ trình</h1>${picker(track, p?.course)}<label>Tên của bạn<input name="name" value="${cfg.name}" autocomplete="given-name" maxlength="60" required></label><p class="mut">Tiến độ chỉ lưu trên máy này.</p><p class="err" role="alert"></p><button class="btn big">Bắt đầu học</button>${!cfg.ready && html`<p>Đã có tài khoản? <a href="/dang-nhap">Đăng nhập</a></p>`}</form>`); bindPicker(app); return onForm($("form"), async (f) => entered((await api("register", f)).user)); }
+  if (cfg.trial) { authPage(html`<form class="card"><h1>Chọn lộ trình</h1>${picker(track, p?.course)}<label>Tên của bạn (không bắt buộc)<input name="name" value="${cfg.name}" autocomplete="given-name" maxlength="60"></label><p class="mut">Tiến độ chỉ lưu trên máy này.</p><p class="err" role="alert"></p><button class="btn big">Bắt đầu học</button>${!cfg.ready && !noLogin() && html`<p>Đã có tài khoản? <a href="/dang-nhap">Đăng nhập</a></p>`}</form>`); bindPicker(app); return onForm($("form"), async (f) => entered((await api("register", f)).user)); }
   authPage(html`<form class="card"><h1>Tạo tài khoản</h1>${picker(track, p?.course)}<label>Tên của bạn<input name="name" autocomplete="name" maxlength="60" required></label><p class="mut kidnote">Người học dưới 16 tuổi: phụ huynh đăng ký bằng email của mình.</p><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Mật khẩu (ít nhất 8 ký tự)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="tick"><input type="checkbox" name="agree" required><span>Tôi đồng ý với <a href="/dieu-khoan" target="_blank">điều khoản</a> và <a href="/rieng-tu" target="_blank">cách xử lý dữ liệu</a>.</span></label><p class="err" role="alert"></p><button class="btn big">Tạo tài khoản</button><p>Đã có tài khoản? <a href="/dang-nhap">Đăng nhập</a></p></form>`);
   bindPicker(app); onForm($("form"), async (f) => entered((await api("register", { ...f, agree: !!f.agree })).user));
@@ -132,7 +134,7 @@ async function lessonPage(id) {
     if (!user) store.set("pending", { id, track: l.track, course: l.course, r: body });
     const score = r.total ? Math.round((r.right / r.total) * 100) : 100, mood = score >= 90 ? "Rất tốt" : score >= 60 ? "Khá ổn" : "Cần ôn thêm"; if (score >= 90) confetti(50, 50, 30);
     const view = (extra, cta) => { app.innerHTML = html`<div class="result" data-track="${l.track}"><div class="score" style="--p:${score}"><b>${r.total ? score + "%" : "Xong"}</b></div><h1>${r.total ? mood : "Bạn đã học xong"}</h1><p>${l.unit}: ${l.title}${r.total > 0 && ` · đúng ${r.right}/${r.total}`}</p>${extra}${r.wrong.length > 0 && html`<div class="wrongs"><h2>Từ cần ôn lại</h2><p lang="en">${r.wrong.join(", ")}</p></div>`}<div class="acts">${cta}</div></div>`; };
-    if (!user) return view(html`<p>${cfg.trial ? "Nhập tên để lưu bài này và học tiếp." : "Tạo tài khoản để lưu bài này và học tiếp."}</p>`, html`<a class="btn big" href="/dang-ky">Lưu và học tiếp</a><a class="btn ghost" href="/">Để sau</a>`);
+    if (!user) return view(html`<p>${cfg.trial ? "Chọn lộ trình để lưu bài này và học tiếp." : "Tạo tài khoản để lưu bài này và học tiếp."}</p>`, html`<a class="btn big" href="/dang-ky">Lưu và học tiếp</a><a class="btn ghost" href="/">Để sau</a>`);
     const save = async () => {
       try {
         const [d, c] = await Promise.all([api(`lesson/${id}/complete`, body), api("course/" + l.course)]); user = d.user;
@@ -161,7 +163,7 @@ async function gamePage(g, unit) {
   const open = () => { endLesson = playGame(app, g, { ...p, kid: p.track === "kids" }, { onExit: back, onDone: async (r) => {
     endLesson = null; if (r.win) confetti(36, 50, 30); const others = shuffle(Object.keys(GAMES).filter((x) => x !== g)).slice(0, 2);
     const view = (extra, cta = "") => { app.innerHTML = html`<div class="result gres" data-track="${p.track}">${shape(r.win ? "star" : GAMES[g].obj, "top")}<h1>${r.text || (r.win ? "Hoàn thành" : "Hết lượt rồi")}</h1><p class="big">${r.score}<small> điểm</small></p>${extra}${r.wrong.length > 0 && html`<div class="wrongs"><h2>Từ cần nhớ lại</h2><p lang="en">${r.wrong.join(", ")}</p></div>`}<div class="acts">${cta}<button type="button" class="btn big" data-again>Chơi lại</button>${others.map((x) => html`<a class="btn ghost" href="/choi/${x}/${unit}">Chơi ${GAMES[x].name}</a>`)}<a class="btn ghost" href="${user ? "/choi?u=" + unit : "/"}">${user ? "Chọn trò khác" : "Về trang đầu"}</a></div></div>`; $("[data-again]").onclick = open; };
-    if (!user) return view(html`<p>${cfg.trial ? "Nhập tên để lưu kỷ lục." : "Tạo tài khoản để lưu kỷ lục và chơi với mọi Unit."}</p>`, html`<a class="btn big" href="/dang-ky">${cfg.trial ? "Vào học" : "Tạo tài khoản"}</a>`);
+    if (!user) return view(html`<p>${cfg.trial ? "Chọn lộ trình để lưu kỷ lục." : "Tạo tài khoản để lưu kỷ lục và chơi với mọi Unit."}</p>`, html`<a class="btn big" href="/dang-ky">${cfg.trial ? "Vào học" : "Tạo tài khoản"}</a>`);
     try { const d = await api("game/" + unit, { game: g, score: r.score, right: r.right, seconds: r.seconds, wrong: r.wrong }); user = d.user; view(html`<p class="gain">${d.record && r.score > 0 ? "Kỷ lục mới" : `Kỷ lục ${d.best}`} · ${d.xp ? `+${d.xp} điểm học` : !r.right ? "chưa có điểm học" : "đã đủ điểm học từ trò chơi hôm nay"}</p>`); }
     catch (e) { view(html`<p class="err">Chưa lưu được kỷ lục. ${e.message}</p>`); }
   } }); }; open();
@@ -202,7 +204,7 @@ async function stats() {
 }
 /** Bản dùng thử: không có tài khoản nên chỉ có lộ trình, theme và xóa dữ liệu trên máy. */
 function trialAccount() {
-  shell(html`<h1>Cài đặt</h1><div class="cols"><section class="card row"><div><h2>${cfg.name || user.name}</h2><p>Tiến độ chỉ lưu trong trình duyệt của máy này, không gửi đi đâu.</p></div>${cfg.ready ? html`<button type="button" class="btn ghost" data-out>Đăng xuất</button>` : html`<a class="btn ghost" href="/dang-nhap">Đăng nhập</a>`}</section><form class="card tall" id="f1"><h2>Lộ trình học</h2>${picker(user.track, user.course)}<label>Tên<input name="name" value="${user.name}" maxlength="60" required></label><label>Mục tiêu mỗi ngày<select name="goal">${[[15, "Nhẹ nhàng, 1 bài"], [30, "Đều đặn, 2 bài"], [50, "Nghiêm túc, 3 bài"], [100, "Tăng tốc, 5 bài trở lên"]].map(([v, t]) => html`<option value="${v}" ${v === user.goal ? "selected" : ""}>${t}</option>`)}</select></label><p class="err" role="alert"></p><button class="btn">Lưu thay đổi</button></form>
+  shell(html`<h1>Cài đặt</h1><div class="cols"><section class="card row"><div><h2>${cfg.name || user.name}</h2><p>Tiến độ chỉ lưu trong trình duyệt của máy này, không gửi đi đâu.</p></div>${cfg.ready ? html`<button type="button" class="btn ghost" data-out>Đăng xuất</button>` : !noLogin() && html`<a class="btn ghost" href="/dang-nhap">Đăng nhập</a>`}</section><form class="card tall" id="f1"><h2>Lộ trình học</h2>${picker(user.track, user.course)}<label>Tên<input name="name" value="${user.name}" maxlength="60" required></label><label>Mục tiêu mỗi ngày<select name="goal">${[[15, "Nhẹ nhàng, 1 bài"], [30, "Đều đặn, 2 bài"], [50, "Nghiêm túc, 3 bài"], [100, "Tăng tốc, 5 bài trở lên"]].map(([v, t]) => html`<option value="${v}" ${v === user.goal ? "selected" : ""}>${t}</option>`)}</select></label><p class="err" role="alert"></p><button class="btn">Lưu thay đổi</button></form>
     <section class="card row"><div><h2>Theme</h2><p>${THEMES.find((t) => t.id === user.theme)?.name || "Mặc định, đổi theo dịp lễ"}.</p></div><a class="btn ghost" href="/theme">Đổi theme</a></section><section class="card row"><div><h2>Xóa dữ liệu</h2><p>Xóa toàn bộ tiến độ trên máy này.</p></div><button type="button" class="btn red" data-wipe>Xóa</button></section></div>${foot()}`, "wide");
   bindPicker($("#f1")); onForm($("#f1"), async (f) => { user = (await api("me", { ...f, goal: +f.goal }, "PATCH")).user; toast("Đã lưu thay đổi."); trialAccount(); });
   if (cfg.ready) $("[data-out]").onclick = async () => { await api("logout", {}); cfg = await api("config"); user = cfg.user; go("/", true); };
@@ -290,7 +292,7 @@ const terms = () => legal("Điều khoản sử dụng", [
   ["Hoàn tiền", `Nếu đã trả tiền mà Pro không mở hoặc không dùng được do lỗi của chúng tôi, hãy liên hệ ${cfg.support || "bộ phận hỗ trợ"} để được xử lý hoặc hoàn tiền.`],
   ["Bản quyền", "Bài học, giọng đọc và tranh chỉ dùng cho việc học cá nhân. Không sao chép để bán hoặc đăng lại."],
 ]);
-const privacy = () => legal("Quyền riêng tư", cfg.trial ? [["Dữ liệu trên máy bạn", "Nếu bạn đăng nhập, mật khẩu được kiểm tra ngay trên máy bạn, không gửi đi đâu. Tên, tiến độ học và theme chỉ lưu trong trình duyệt. Chúng tôi không nhận được dữ liệu đó. Muốn xóa, vào mục Tài khoản rồi bấm Xóa."], ["Nơi đặt trang", "Trang đặt trên GitHub Pages. Như mọi trang web, GitHub có thể ghi lại địa chỉ mạng của người truy cập."], ["Micro", "Khi bạn bấm nút nói, trình duyệt (ví dụ Chrome) chuyển giọng nói thành chữ bằng dịch vụ của hãng làm trình duyệt. Chúng tôi không nhận bản ghi âm."]] : [
+const privacy = () => legal("Quyền riêng tư", cfg.trial ? [["Dữ liệu trên máy bạn", `${cfg.accounts ? "Nếu bạn đăng nhập, mật khẩu được kiểm tra ngay trên máy bạn, không gửi đi đâu. " : ""}Tên, tiến độ học và theme chỉ lưu trong trình duyệt. Chúng tôi không nhận được dữ liệu đó. Muốn xóa, vào mục Tài khoản rồi bấm Xóa.`], ["Nơi đặt trang", "Trang đặt trên GitHub Pages. Như mọi trang web, GitHub có thể ghi lại địa chỉ mạng của người truy cập."], ["Micro", "Khi bạn bấm nút nói, trình duyệt (ví dụ Chrome) chuyển giọng nói thành chữ bằng dịch vụ của hãng làm trình duyệt. Chúng tôi không nhận bản ghi âm."]] : [
   ["Dữ liệu chúng tôi lưu", "Tên, email, mật khẩu (đã mã hóa một chiều), lộ trình học, kết quả bài học và đơn mua Pro. Nếu bạn bật nhắc học, chúng tôi lưu giờ nhắc và địa chỉ nhận thông báo của thiết bị. Nếu bạn nhập email phụ huynh, chúng tôi lưu email đó. Chúng tôi không lưu số thẻ hay tài khoản ngân hàng của bạn."],
   ["Mục đích", "Chỉ để đăng nhập, lưu tiến độ, nhắc ôn từ và mở gói Pro. Chúng tôi không bán dữ liệu và không chạy quảng cáo theo dõi."],
   ["Lớp học", "Khi bạn tự nhập mã để vào lớp, giáo viên của lớp thấy tên, ngày học gần nhất, điểm, kết quả bài học và những từ cả lớp hay sai. Giáo viên không thấy email. Rời lớp lúc nào cũng được, sau đó giáo viên không xem được nữa."],
@@ -311,6 +313,7 @@ async function route() {
   try {
     if (!cfg) { cfg = await api("config"); user = cfg.user; }
     dress();
+    if (noLogin() && p === "/dang-nhap") return go(user ? "/hoc" : "/hoc-thu", true);
     if (cfg.trial && !user && cfg.ready && p === "/dang-nhap") return go("/dang-ky", true);
     if (cfg.trial && /^\/(thi|phong|thi-dua|lop|nang-cap|quan-tri|nhac-hoc|bao-cao|dau-vao|dieu-khoan|quen-mat-khau|dat-lai-mat-khau)(\/|$)/.test(p)) return go(user ? "/hoc" : "/", true);
     const les = /^\/bai\/([\w-]+)$/.exec(p); delete app.dataset.track; if (les) { scrollTo(0, 0); return await lessonPage(les[1]); }

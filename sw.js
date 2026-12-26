@@ -1,5 +1,5 @@
 // Giao diện: lấy bản mới trên mạng, mất mạng thì dùng bản đã lưu. Giọng và tranh: đã tải thì dùng lại.
-const APP = "thu-8b9d3831-my4d3xye", MEDIA = "media-v1", LESSON = "lesson-v1";
+const APP = "thu-8b9d3831-my4escdb", MEDIA = "media-v1", LESSON = "lesson-v1";
 self.addEventListener("install", (e) => e.waitUntil(caches.open(APP).then((c) => c.addAll(["/eed/", "/eed/data.json", "/eed/tk.json", "/eed/js/khoa.js", "/eed/js/tinh.js", "/eed/js/noidung.js", "/eed/css/app.css", "/eed/css/dip.css", "/eed/js/dip.js", "/eed/css/ngay.css", "/eed/js/ngay.js", "/eed/js/app.js", "/eed/css/cham.css", "/eed/js/cham.js", "/eed/css/theme.css", "/eed/js/theme.js", "/eed/js/ui.js", "/eed/js/player.js", "/eed/js/games.js", "/eed/js/live.js", "/eed/js/classes.js", "/eed/js/qr.js", "/eed/js/avatar.js", "/eed/brand/logo-ngang.svg", "/eed/brand/logo-bieu-tuong.svg"])).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => ![APP, MEDIA, LESSON].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("message", (e) => { if (e.data === "logout") e.waitUntil(caches.delete(LESSON)); });
@@ -16,7 +16,7 @@ async function media(req) {
 }
 async function fresh(req, name, key = req) {
   const c = await caches.open(name);
-  try { const res = await fetch(req); if (res.status === 200) c.put(key, res.clone()); else if (name === LESSON) c.delete(key); return res; }
+  try { const res = await fetch(req, { cache: "no-cache" }); if (res.status === 200) c.put(key, res.clone()); else if (name === LESSON) c.delete(key); return res; }
   catch (e) { const hit = await c.match(key); if (hit) return hit; throw e; }
 }
 self.addEventListener("fetch", (e) => {

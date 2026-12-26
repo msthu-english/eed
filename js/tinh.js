@@ -1,5 +1,5 @@
 // Bản dùng thử: thay máy chủ bằng dữ liệu lưu ngay trong trình duyệt (cùng cách tính với server/api.mjs)
-import { content, enter, leave, resume, who } from "./khoa.js";
+import { anyUser, content, enter, leave, resume, who } from "./khoa.js";
 let catalog = [], course, gamePool, lesson, outline, reviewItem, summary, words;
 import { THEMES } from "./theme.js";
 const KEY = () => "eed-thu:" + (who?.id || "khach"), DAY = 864e5, dayOf = (t = Date.now()) => new Date(t + 7 * 36e5).toISOString().slice(0, 10);
@@ -15,8 +15,8 @@ const low = (a) => new Set((a || []).map((w) => String(w).toLowerCase())), pick 
 const R = {
   "POST login": async (_, b) => { await enter(b.user, b.password); await ready(); return {}; },
   "POST logout": async () => { leave(); await ready(); return {}; },
-  "GET config": async () => { if (!catalog.length) { await resume(); await ready(); } return ({ user: pub(mem), ready: !!who, name: who?.name || "", tracks: catalog, trial: true, support: "", business: "", mail: false, dip: "auto", plans: { month: { name: "", amount: 0 }, year: { name: "", amount: 0 } } }); },
-  "POST register": (_, b) => { const c = pick(b), name = String(b.name || "").trim().slice(0, 60); need(name, "Hãy nhập tên."); mem = { name, track: c.track, course: c.id, goal: 30, theme: "", xp: 0, streak: 0, last: "", days: {}, done: {}, cards: {}, games: {}, gx: {} }; return { user: pub(mem) }; },
+  "GET config": async () => { if (!catalog.length) { await resume(); await ready(); } return ({ user: pub(mem), ready: !!who, accounts: !!who || (await anyUser()), name: who?.name || "", tracks: catalog, trial: true, support: "", business: "", mail: false, dip: "auto", plans: { month: { name: "", amount: 0 }, year: { name: "", amount: 0 } } }); },
+  "POST register": (_, b) => { const c = pick(b), name = String(b.name || "").trim().slice(0, 60) || "Bạn"; mem = { name, track: c.track, course: c.id, goal: 30, theme: "", xp: 0, streak: 0, last: "", days: {}, done: {}, cards: {}, games: {}, gx: {} }; return { user: pub(mem) }; },
   "PATCH me": (_, b) => { const u = me(); if (b.course !== undefined) { const c = pick(b); u.track = c.track; u.course = c.id; } if (b.name !== undefined) { need(String(b.name).trim(), "Hãy nhập tên."); u.name = String(b.name).trim().slice(0, 60); } if (b.goal !== undefined) u.goal = b.goal; if (b.theme !== undefined) { need(!b.theme || THEMES.some((t) => t.id === b.theme), "Không có theme này."); u.theme = b.theme; } return { user: pub(u) }; },
   "POST me/delete": () => { mem = null; return {}; },
   "GET me/stats": () => { const u = me(), cs = Object.values(u.cards); return { week: Array.from({ length: 7 }, (_, i) => dayOf(Date.now() - (6 - i) * DAY)).map((day) => ({ day, xp: u.days[day]?.[0] || 0, seconds: u.days[day]?.[1] || 0 })), lessons: Object.keys(u.done).length, words: { n: cs.length, known: cs.filter((c) => c[0] >= 4).length }, minutes: Math.round(Object.values(u.days).reduce((s, d) => s + d[1], 0) / 60) }; },

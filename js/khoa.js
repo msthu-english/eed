@@ -9,6 +9,8 @@ async function open(id, kek) {
   let p; try { p = JSON.parse(new TextDecoder().decode(await dec(un(kek), un(e.iv), un(e.w)))); } catch { return false; }
   who = { id, name: p.name }; return true;
 }
+/** Đã có tài khoản nào được cấp chưa; chưa có thì trang ẩn hết phần đăng nhập. */
+export const anyUser = async () => { try { return (await (await load("tk.json")).json()).length > 0; } catch { return false; } };
 /** Vào lại bằng khóa đã nhớ; tài khoản bị khóa hoặc đổi mật khẩu thì phải đăng nhập lại. */
 export async function resume() { if (!got) return false; if (who) return true; if (await open(got.id, got.kek)) return true; leave(); return false; }
 export async function enter(u, pw) {
