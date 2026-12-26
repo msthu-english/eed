@@ -43,7 +43,7 @@ export function driveDay(root) {
   const inside = () => !gone() && !flat.matches && top() < LAST * unit() + 2, ends = (d) => (d > 0 ? cur >= LAST : cur <= 0);
   on("wheel", (e) => {
     if (e.ctrlKey || !inside() || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-    const now = performance.now(), v = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1), drift = now - seen < 120 && v < force; seen = now; force = v; // đà trượt của bàn di chuột yếu dần thì bỏ qua
+    const now = performance.now(), v = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 800 : 1), drift = e.timeStamp - seen < 250 && v < force; seen = e.timeStamp; force = v; // đà trượt của bàn di chuột yếu dần thì bỏ qua
     if (now < free) return e.preventDefault(); if (ends(e.deltaY)) return; e.preventDefault(); if (!drift && v > 3) go(cur + Math.sign(e.deltaY));
   }, false);
   on("touchstart", (e) => { y0 = e.touches.length === 1 && inside() ? e.touches[0].clientY : null; });
