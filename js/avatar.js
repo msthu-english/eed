@@ -1,0 +1,38 @@
+import { Safe } from "./ui.js";
+/* Avatar con vật vẽ bằng mã: con vật - màu nền - phụ kiện, ví dụ "2-5-1". Máy chủ kiểm tra cùng giới hạn này (server/live.mjs). */
+const BG = ["#ffd9e2", "#d9e6ff", "#d3f3e4", "#ffeebd", "#e9dcff", "#ffdfc9", "#cdeef7", "#e6f2c4"], INK = "#3b3550";
+const E = (cx, cy, rx, ry, f, x = "") => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${f}" ${x}/>`, two = (f) => f(1) + `<g transform="matrix(-1 0 0 1 100 0)">${f(1)}</g>`, P = (d, f, x = "") => `<path d="${d}" fill="${f}" ${x}/>`;
+const L = (d, w = 2.4, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const head = (c, rx = 31, ry = 27) => E(50, 59, rx, ry, c), eyes = (x = 13, y = 57, r = 4.3) => two(() => E(50 - x, y, r, r * 1.12, INK) + E(50 - x + 1.4, y - 1.7, r * 0.36, r * 0.36, "#fff")), blush = (y = 67, x = 21, c = "#ff9fb0") => two(() => E(50 - x, y, 5, 3.2, c, 'opacity=".65"'));
+const mouth = (y = 68) => L(`M45 ${y}q2.500 3.500 5 0q2.500 3.500 5 0`, 2.1), nose = (y = 65, c = INK, w = 3.2) => E(50, y, w, w * 0.72, c), point = (c, i) => two(() => P("M22 52C19 34 21 24 25 22c4-1 15 8 21 14z", c, `stroke="${c}" stroke-width="3" stroke-linejoin="round"`) + P("M26 42c-1-7 0-11 1-12 3 0 8 5 11 8z", i)), round = (c, i, r = 11, x = 27, y = 36) => two(() => E(x, y, r, r, c) + E(x, y, r * 0.55, r * 0.55, i));
+const A = [
+  ["Mèo", () => point("#f7b267", "#ffd6c9") + head("#f7b267") + L("M50 34v8M43 35l1 6M57 35l-1 6", 3, "#e08e3e") + E(50, 69, 12, 8, "#fff3e2") + eyes() + nose(65, "#e8788a") + mouth() + blush() + two(() => L("M27 65l-9-2M27 69l-9 2", 1.6, "#c98a4a"))],
+  ["Cún", () => head("#f3dcc0") + two(() => P("M27 38c-11 1-15 13-13 25 1 6 8 7 11 1 3-7 4-14 8-22z", "#b9825a")) + E(63, 56, 9, 10, "#d9a67c") + eyes() + E(50, 69, 12, 8.5, "#fffaf2") + nose(65, INK, 4) + mouth(69) + E(50, 76, 3, 3.6, "#ff8c9d") + blush(69, 23)],
+  ["Thỏ", () => two(() => P("M34 42C25 24 25 8 32 7c8-1 12 15 12 31z", "#fff") + P("M36 36c-5-11-6-22-3-23 4 0 6 11 7 22z", "#ffc2d0")) + head("#fff") + eyes() + nose(65, "#ff8fa6") + mouth() + P("M47.500 71.500h5v4.500q-2.500 1.500-5 0z", "#fff", 'stroke="#d9d3e6" stroke-width="1"') + blush()],
+  ["Gấu", () => round("#b5835a", "#e6bd95", 12) + head("#b5835a") + E(50, 69, 13, 9.5, "#f0d5b5") + eyes() + nose(65, INK, 4.2) + mouth(69) + blush(66, 23)],
+  ["Gấu Trúc", () => round(INK, INK, 11) + head("#fff") + two(() => E(37, 57, 8.5, 10, INK, 'transform="rotate(24 37 57)"') + E(38, 57, 3.6, 4, "#fff") + E(38.5, 57.5, 2.4, 2.8, INK)) + nose(66, INK, 3.8) + mouth(69) + blush(71, 23)],
+  ["Cáo", () => point("#f0793a", "#5a3a3a") + head("#f0793a") + two(() => P("M19.500 62c8-4 20-3 30.500 10v14C32 87 21 76 19.500 62z", "#fff6ec")) + eyes(13, 56) + nose(70, INK, 4) + L("M46 76q4 3.500 8 0", 2.1) + blush(68, 22)],
+  ["Koala", () => two(() => E(22, 45, 15, 15, "#a9b4c8") + E(22, 46, 9, 9, "#f3d3dc")) + head("#a9b4c8", 29) + eyes(14, 56) + E(50, 64, 5.4, 8, "#4a4560") + L("M45 76q5 3.500 10 0", 2.1) + blush(68, 21)],
+  ["Ếch", () => two(() => E(34, 38, 11, 11, "#7ccb74") + E(34, 37, 7.4, 7.4, "#fff") + E(35, 38, 4.2, 4.6, INK) + E(36.5, 36.2, 1.5, 1.5, "#fff")) + E(50, 61, 32, 25, "#7ccb74") + E(50, 72, 21, 12, "#c5ecb4") + L("M36 65q14 11 28 0", 2.6) + two(() => E(46.5, 57, 1.1, 1.1, "#4c9147")) + blush(66, 24)],
+  ["Gà Con", () => L("M50 34c-1-7-6-9-9-8M50 34c0-8 3-11 6-11M50 34c2-5 7-6 10-5", 3.4, "#f5b82e") + head("#ffd95a", 30, 28) + eyes(14, 57) + P("M43 65q7-6 14 0q-7 10-14 0z", "#f58a3c") + L("M43.500 65.300q6.500 2 13 0", 1.4, "#c9641f") + blush(67, 22, "#ff9b6b")],
+  ["Cánh Cụt", () => head("#46558a", 31, 29) + two(() => E(39, 62, 14, 16, "#fff")) + E(50, 72, 20, 12, "#fff") + eyes(12, 58) + P("M44 65q6-5 12 0q-6 8-12 0z", "#ffb03a") + blush(69, 20)],
+  ["Heo", () => two(() => P("M24 47c-4-12-2-19 1-20 6 0 14 6 18 12z", "#f58fa8", 'stroke="#f58fa8" stroke-width="3" stroke-linejoin="round"')) + head("#ffb7c6") + eyes(15, 56) + E(50, 67, 10.5, 7.8, "#f58fa8") + two(() => E(46, 67, 1.9, 2.8, "#b8516b")) + L("M46 78q4 3 8 0", 2.1) + blush(68, 24, "#ff7f98")],
+  ["Sư Tử", () => `<g fill="#e08a3c">${Array.from({ length: 12 }, (_, i) => `<circle cx="${50 + 29 * Math.cos(i * Math.PI / 6)}" cy="${58 + 27 * Math.sin(i * Math.PI / 6)}" r="10.500"/>`).join("")}</g>` + E(50, 58, 30, 28, "#e08a3c") + round("#ffd07a", "#f0a85c", 7, 31, 38) + E(50, 60, 26, 23, "#ffd07a") + E(50, 69, 11, 7.5, "#fff3dc") + eyes(12, 57) + nose(65, "#8a4b2a", 4) + mouth(69) + blush(67, 20)],
+  ["Hổ", () => round("#f79a3e", "#fff0dc", 11) + head("#f79a3e") + L("M50 34v9M42 35l2 7M58 35l-2 7M21 55l8 2M20 63l8 0M79 55l-8 2M80 63l-8 0", 3.2, "#4a3540") + two(() => E(44, 70, 9, 7.5, "#fff6e8")) + eyes() + nose(65, "#e8788a", 3.8) + mouth(69)],
+  ["Chuột", () => two(() => E(24, 38, 15, 15, "#b9b4c9") + E(24, 38, 9.5, 9.5, "#ffc9d6")) + head("#cbc6d9", 28, 25) + eyes(12, 58) + nose(67, "#ff8fa6", 3.6) + L("M46 73q4 3 8 0", 2.1) + two(() => L("M30 68l-10-2M30 72l-10 2", 1.4, "#9a94ad")) + blush(69, 20)],
+  ["Cú Mèo", () => two(() => P("M24 46c-3-11-2-17 0-18 7 1 14 6 18 11z", "#8b6bb8")) + head("#8b6bb8", 31, 29) + E(50, 76, 18, 11, "#d9c8f0") + two(() => E(38, 56, 12.5, 12.5, "#fff") + E(39, 57, 6, 6.6, INK) + E(41, 54.5, 2.1, 2.1, "#fff")) + P("M45.500 63h9L50 71z", "#ffb03a", 'stroke="#ffb03a" stroke-width="2" stroke-linejoin="round"')],
+  ["Kỳ Lân", () => two(() => P("M27 46c-3-9-2-15 0-16 6 2 11 6 14 11z", "#fff") + P("M29 41c-1-4-1-6 0-7 3 1 5 4 7 6z", "#ffc2d0")) + head("#fff") + P("M50 10l6.500 27h-13z", "#ffd66b", 'stroke="#ffd66b" stroke-width="2" stroke-linejoin="round"') + L("M46.500 28l7-3M45.500 34l9-3.500", 1.8, "#f0a93a") + P("M46 36c-14-6-26 2-27 15 6-1 8-4 10-8 1 4 1 6 0 9 8-2 13-8 17-16z", "#f5a3d0") + P("M54 36c14-6 26 2 27 15-6-1-8-4-10-8-1 4-1 6 0 9-8-2-13-8-17-16z", "#9fc6ff") + eyes(13, 60) + L("M45 70q5 4 10 0", 2.2) + blush(69, 21)],
+];
+const X = [
+  () => "",
+  () => `<g transform="translate(70 37) rotate(18)">${P("M0 0c-7-8-13-6-13 0s6 8 13 0c7-8 13-6 13 0s-6 8-13 0z", "#ff6f91")}${E(0, 0, 3.4, 3.4, "#ffd0da")}</g>`,
+  () => two(() => E(37, 58, 10, 10, "#fff", 'fill-opacity=".25" stroke="#3d62d9" stroke-width="2.600"')) + L("M47 57q3-2 6 0", 2.6, "#3d62d9"),
+  () => `<g transform="translate(28 38)">${[0, 72, 144, 216, 288].map((a) => E(0, -5, 3.6, 4.4, "#fff", `transform="rotate(${a})" stroke="#ffc3d2" stroke-width=".800"`)).join("")}${E(0, 0, 3.2, 3.2, "#ffc93c")}</g>`,
+  () => L("M50 33c0-5 0-8 0-12", 2.4, "#4f9a4b") + P("M50 22c-2-9-12-9-14-7 1 7 8 11 14 7z", "#79c46b") + P("M50 22c2-9 12-9 14-7-1 7-8 11-14 7z", "#93d684"),
+  () => `<g transform="translate(72 38) rotate(12)">${P("m0-9 2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L0 5l-5.600 3 1.200-6.200L-9-2.500l6.300-.8z", "#ffc93c", 'stroke="#fff" stroke-width="1.500" stroke-linejoin="round"')}</g>`,
+];
+const TRAIT = ["Nhanh Trí", "Vui Vẻ", "Tinh Nghịch", "Dũng Cảm", "Siêu Tốc", "Đáng Yêu", "Thông Thái", "May Mắn", "Tỏa Sáng", "Bí Ẩn", "Hay Cười", "Chăm Chỉ", "Lấp Lánh", "Phi Thường", "Tí Hon", "Mê Kẹo"], any = (n) => Math.floor(Math.random() * n);
+/** Avatar và biệt danh ngẫu nhiên cho học sinh vừa quét mã. */
+export const randomAvatar = () => `${any(A.length)}-${any(BG.length)}-${any(X.length)}`;
+export const randomName = (av) => `${A[av.split("-")[0]][0]} ${TRAIT[any(TRAIT.length)]}`;
+export const avatar = (av, cls = "") => { const [a, b, x] = String(av).split("-").map(Number); return new Safe(`<svg class="ava ${cls}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="${BG[b] || BG[0]}"/>${(A[a] || A[0])[1]()}${(X[x] || X[0])()}</svg>`); };

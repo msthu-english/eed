@@ -1,0 +1,15 @@
+/* Kiểm tra đầu vào, nhắc học, báo cáo tuần */
+.intro{max-width:640px}.intro label{max-width:220px}
+.place .mark{width:116px;margin:0 auto 10px}.place .mark b{font-size:2.2rem}.report.legal .card>h2{margin-top:0}
+#app:has(.place){display:flow-root}
+.dip .result.place{margin-top:9vh;padding:32px 24px 28px;border-radius:28px;background:#ffffffe6;width:min(460px,calc(100% - 32px))}
+.home>.hint{grid-column:1}@media(max-width:939px){.home>.hint{order:2;grid-column:auto}}
+.hint{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.hint p{margin:0;flex:1 1 240px}
+.report .url{overflow-wrap:anywhere;user-select:all;font-size:.9rem}.report .card{margin-top:16px}.report form{margin-top:20px}
+.report .did7,.report .weak{list-style:none;margin:0;padding:0}.report .did7 li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line,#e5e8f3)}.report .did7 li:first-child{border:0}.report .did7 small{display:block;opacity:.7}
+.report .weak{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 20px}
+.week.plain::before,.week.plain::after{display:none}
+.player>footer .btn[data-skip]{min-width:0}.player>footer .btn[data-skip]+.btn{margin-left:0}.player>footer .btn[data-skip][hidden]{display:none}
+@media(max-width:640px){.player>footer .btn[data-skip],.player>footer .btn[data-skip]:not([hidden])+.btn{width:auto;min-width:0;flex:1;padding-inline:12px}}
+.newu{max-height:92dvh;overflow:auto}.sendit{overflow-wrap:anywhere;white-space:pre-wrap;user-select:all;font-size:.9rem}
+.trialnote{margin:-8px 0 0;font-size:.92rem}@media(min-width:940px){.home>.trialnote{grid-column:1}}@media(max-width:939px){.home>.trialnote{order:1}}
