@@ -30,6 +30,7 @@ const fresh = (list) => { let q = []; return () => (q.length ? q : (q = shuffle(
 /** Chờ sang từ mới: đủ `wait` giây và giọng đọc cũ đã dứt được `gap` giây. Trả về 0 khi được đi tiếp. */
 const rest = (g, wait, dt, gap) => (wait <= dt && g.idle >= gap ? 0 : Math.max(wait - dt, 0.001));
 
+/* Giọng chỉ tự đọc khi phải nghe mới trả lời được (câu “Nghe và bấm đúng”, câu ghép không có nghĩa); chỗ khác có nút loa để tự bấm. */
 /* Mỗi trò chơi nhận (vùng chơi, dữ liệu, g). g.hit/g.miss chấm điểm, g.end kết thúc, g.tick(fn) chạy theo thời gian thật. */
 const run = {
   pop(box, { words }, g) {
@@ -47,7 +48,7 @@ const run = {
       dia = d; set = shuffle([target, ...others]).map((w, i) => {
         const el = document.createElement("button"), use = hear ? face(pics ? w : { ...w, img: null }) : html`<span lang="en" class="${size(w.en)}">${w.en}</span>`; el.type = "button"; el.className = "ball o" + ((i + round) % 4); el.style.width = el.style.height = d + "px"; el.innerHTML = use; el.style.padding = "8px"; const long = Math.max(...el.textContent.split(/[\s-]+/).map((x) => x.length)); $("span", el)?.style.setProperty("font-size", Math.max(10.5, Math.min(d / 7.2, 19, (d - 20) / (long * 0.61))) + "px");
         const b = { w, el, x: low[i] * lane + (lane - d) / 2, y: still() ? 20 + Math.floor(i / cols) * (d + 12) : H() + Math.floor(i / cols) * (d + 26) + (i % 2) * 34, v: still() ? 0 : speed };
-        el.onclick = () => { if (wait > 0 || b.gone) return; b.gone = true; if (w === target) { el.classList.add("burst"); g.hit(10, el); if (!hear) g.say(w.a); wait = 0.8; } else { el.classList.add("nope"); lose(el); } };
+        el.onclick = () => { if (wait > 0 || b.gone) return; b.gone = true; if (w === target) { el.classList.add("burst"); g.hit(10, el); wait = 0.8; } else { el.classList.add("nope"); lose(el); } };
         box.append(el); return b;
       }); round++; g.bar(round / 20); left = 10;
     }
@@ -64,7 +65,7 @@ const run = {
     box.innerHTML = html`${cards.map((c, i) => html`<button type="button" class="flip" data-i="${i}" aria-label="Thẻ ${i + 1}"><span class="back">${shape("star")}</span><span class="front">${c.en ? html`<span lang="en" class="${size(c.w.en)}">${c.w.en}</span>` : html`${face(c.w)}${drawn(c.w) && html`<small class="cap">${c.w.vi}</small>`}`}</span></button>`)}`;
     $$(".flip", box).forEach((el, i) => (el.onclick = () => {
       if (busy || el.classList.contains("up")) return;
-      el.classList.add("up"); el.ariaLabel = cards[i].en ? cards[i].w.en : cards[i].w.vi; if (cards[i].en) play(cards[i].w.a); else sfx("tap"); open.push({ el, i }); if (open.length < 2) return;
+      el.classList.add("up"); el.ariaLabel = cards[i].en ? cards[i].w.en : cards[i].w.vi; sfx("tap"); open.push({ el, i }); if (open.length < 2) return;
       moves++; g.info(html`<b>${moves} lượt</b>`); const [a, b] = open, known = seen.has(a.i) && seen.has(b.i); open = [];
       if (cards[a.i].w === cards[b.i].w) { a.el.classList.add("won"); b.el.classList.add("won"); g.hit(10, b.el); g.bar((pick.length - --left) / pick.length); if (!left) { g.add(Math.max(0, 60 - (moves - pick.length) * 5)); setTimeout(() => g.end(true), 900); } }
       else { busy = true; g.cool(known); for (const x of [a, b]) { seen.add(x.i); setTimeout(() => x.el.classList.add("sai"), 380); } setTimeout(() => { for (const x of [a, b]) { x.el.classList.remove("up", "sai"); x.el.ariaLabel = `Thẻ ${x.i + 1}`; } busy = false; }, 1000); }
@@ -75,7 +76,7 @@ const run = {
     const deal = () => {
       w = next(); ok = Math.random() < 0.5; const v = ok ? w : (shuffle(words.filter((x) => x !== w && !alike(x, w)))[0] || w); ok = v === w; lock = false;
       box.innerHTML = html`<div class="duo"><p lang="en">${w.en}</p><div>${v.img ? html`<img src="/eed/img/${v.img}" alt="">` : ""}<b>${v.vi}</b></div><small>&nbsp;</small></div><div class="yn"><button type="button" class="btn red" data-v="0">${icon("x")} Sai <kbd>←</kbd></button><button type="button" class="btn green" data-v="1">${icon("check")} Đúng <kbd>→</kbd></button></div>`;
-      g.say(w.a); $$("[data-v]", box).forEach((b) => (b.onclick = () => answer(b.dataset.v === "1")));
+      $$("[data-v]", box).forEach((b) => (b.onclick = () => answer(b.dataset.v === "1")));
     };
     const answer = (v) => { if (lock) return; lock = true; const good = v === ok; const d = $(".duo", box); d.classList.add(good ? "dung" : "sai"); if (good) g.hit(10, d); else { g.miss(w.en, d, "Chưa đúng"); $("small", d).textContent = `${w.en} = ${w.vi}`; } wait = good ? 0.5 : 1.3; };
     let wait = 0; g.ask(html`<b>Từ và nghĩa có khớp không?</b>`); g.keys = (k) => (k === "ArrowLeft" ? answer(false) : k === "ArrowRight" && answer(true)); deal();
@@ -84,7 +85,7 @@ const run = {
   spell(box, { words, solo }, g) {
     const good = words.filter((w) => /^[a-z]+([ -][a-z]+)*$/i.test(w.en) && w.en.length > 1 && w.en.length < 15), next = fresh(good.length ? good : words); let left = solo ? 1e9 : 60, n = 0;
     box.className = "arena spell"; let wait = 0;
-    const deal = () => { if (n >= 8) return g.end(true); const w = next(); g.ask(html`${spk(w.a, "Nghe từ")}${w.img && html`<img src="/eed/img/${w.img}" alt="">`}<b>${w.vi}</b>`); g.say(w.a); chain(box, g, [...w.en], "", { letters: true, done: (clean) => { n++; if (!solo) left = Math.min(60, left + 5); g.say(w.a); if (!clean) g.note(w.en); wait = 0.9; } }); };
+    const deal = () => { if (n >= 8) return g.end(true); const w = next(); g.ask(html`${spk(w.a, "Nghe từ")}${w.img && html`<img src="/eed/img/${w.img}" alt="">`}<b>${w.vi}</b>`); chain(box, g, [...w.en], "", { letters: true, done: (clean) => { n++; if (!solo) left = Math.min(60, left + 5); if (!clean) g.note(w.en); wait = 0.9; } }); };
     deal(); g.tick((dt) => { if (!wait) left -= dt; g.bar(solo ? n / 8 : Math.max(0, left / 60)); g.info(html`<b>${n}/8 từ</b>`); if (wait > 0) { wait = rest(g, wait, dt, 0.7); if (!wait) deal(); return; } if (left <= 0) g.end(); });
   },
   race(box, { sentences, kid, solo }, g) {
@@ -92,7 +93,7 @@ const run = {
     box.className = "arena race"; box.innerHTML = html`<div class="road"><p><i data-me><small>Bạn</small></i></p>${!solo && html`<p><i data-foe><small>Đối thủ</small></i></p>`}${shape("flag", "goalflag")}</div><div class="work"></div>`;
     const A = $("[data-me]", box), B = $("[data-foe]", box); let wide = 0; const slide = (el, k) => { const v = `translateX(${(k * wide).toFixed(1)}px)`; if (el.v !== v) el.style.transform = el.v = v; };
     const put = () => { slide(A, me * (solo ? 0.76 : 0.84)); if (!solo) slide(B, Math.min(1, foe) * 0.84); };
-    const deal = () => { wide = A.parentElement.clientWidth; const s = list[n]; if (!s) return g.end(true, "Bạn về đích trước"); g.ask(html`${s.a && spk(s.a, "Nghe câu")}<b>${s.vi || "Nghe rồi ghép lại câu"}</b>`); g.say(s.a); const parts = s.ans.trim().split(/\s+/); chain($(".work", box), g, parts, " ", { step: () => { me += 1 / total; }, done: () => { n++; g.say(s.a); wait = 1.1; } }); };
+    const deal = () => { wide = A.parentElement.clientWidth; const s = list[n]; if (!s) return g.end(true, "Bạn về đích trước"); g.ask(html`${s.a && spk(s.a, "Nghe câu")}<b>${s.vi || "Nghe rồi ghép lại câu"}</b>`); if (!s.vi) g.say(s.a); const parts = s.ans.trim().split(/\s+/); chain($(".work", box), g, parts, " ", { step: () => { me += 1 / total; }, done: () => { n++; wait = 1.1; } }); };
     deal(); g.tick((dt) => { if (wait > 0) { wait = rest(g, wait, dt, 0.7); if (!wait) deal(); put(); return; } if (!solo) foe += dt * pace; put(); g.bar(me); g.info(html`<b>Câu ${Math.min(n + 1, list.length)}/${list.length}</b>`); if (foe >= 1) g.end(false, "Đối thủ về trước rồi"); });
   },
 };
