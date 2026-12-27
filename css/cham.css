@@ -50,3 +50,5 @@
 /* Mượt hơn: chỉ vẽ phần đang thấy, trang mới hiện dần */
 .unit:not([open]),.wlist li{content-visibility:auto}.unit:not([open]){contain-intrinsic-size:auto 76px}.wlist li{contain-intrinsic-size:auto 78px}.fall{contain:strict}.page.moi{animation:vao .18s ease-out}@keyframes vao{from{opacity:0;transform:translateY(6px)}}
 .fall{transition:opacity 1.5s}.fall.tan{opacity:0!important}@media(max-width:759px){.fall svg{animation:none}}
+/* Bản web: đang học thử hay đã đăng nhập */
+.vao{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;width:fit-content;max-width:100%;margin:10px 0;padding:8px 10px 8px 16px;border-radius:18px;background:var(--tint)}.vao .btn{min-height:44px;padding:.2em 1.2em}.vao .i{color:var(--green)}
