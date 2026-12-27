@@ -1,5 +1,5 @@
 // Bản dùng thử: thay máy chủ bằng dữ liệu lưu ngay trong trình duyệt (cùng cách tính với server/api.mjs)
-import { anyUser, can, content, enter, isFull, leave, resume, who } from "./khoa.js";
+import { anyUser, can, content, enter, isFull, leave, resume, takeInvite, who } from "./khoa.js";
 let catalog = [], course, gamePool, lesson, outline, reviewItem, summary, words;
 import { THEMES } from "./theme.js"; import { allDone, BONUS, grade, liveStreak, nextStreak, quests } from "./thoiquen.js"; import { cleanWord, dictOf, MAX_WORDS, ownCard, sameKey, withOthers } from "./bothe.js";
 const KEY = () => "eed-thu:" + (who?.id || "khach"), DAY = 864e5, dayOf = (t = Date.now()) => new Date(t + 7 * 36e5).toISOString().slice(0, 10);
@@ -22,7 +22,7 @@ const low = (a) => new Set((a || []).map((w) => String(w).toLowerCase())), pick 
 const R = {
   "POST login": async (_, b) => { await enter(b.user, b.password); try { await ready(); } catch (e) { leave(); await ready(); throw e; } return {}; },
   "POST logout": async () => { leave(); await ready(); return {}; },
-  "GET config": async () => { if (!catalog.length) { await resume(); await ready(); } return ({ user: pub(mem), ready: !!who, accounts: !!who || (await anyUser()), name: who?.name || "", tracks: catalog, trial: true, full: isFull(), admin: can(), support: "", business: "", mail: false, dip: "auto", plans: { month: { name: "", amount: 0 }, year: { name: "", amount: 0 } } }); },
+  "GET config": async () => { let moi = "", note = ""; if (!catalog.length) { moi = await takeInvite(); try { await resume(); await ready(); } catch (e) { if (!e.het) throw e; note = e.message; leave(); await ready(); } } return ({ moi, note, han: who?.han || 0, user: pub(mem), ready: !!who, accounts: !!who || (await anyUser()), name: who?.name || "", tracks: catalog, trial: true, full: isFull(), admin: can(), support: "", business: "", mail: false, dip: "auto", plans: { month: { name: "", amount: 0 }, year: { name: "", amount: 0 } } }); },
   "POST register": (_, b) => { const c = pick(b), name = String(b.name || "").trim().slice(0, 60) || "Bạn"; mem = { name, track: c.track, course: c.id, goal: 30, theme: "", xp: 0, streak: 0, last: "", days: {}, done: {}, cards: {}, games: {}, gx: {} }; return { user: pub(mem) }; },
   "PATCH me": (_, b) => { const u = me(); if (b.course !== undefined) { const c = pick(b); u.track = c.track; u.course = c.id; } if (b.name !== undefined) { need(String(b.name).trim(), "Hãy nhập tên."); u.name = String(b.name).trim().slice(0, 60); } if (b.goal !== undefined) u.goal = b.goal; if (b.theme !== undefined) { need(!b.theme || THEMES.some((t) => t.id === b.theme), "Không có theme này."); u.theme = b.theme; } return { user: pub(u) }; },
   "POST me/delete": () => { mem = null; return {}; },
