@@ -1,3 +1,4 @@
+import { nguon, tep } from "./khoa.js";
 export class Safe { constructor(s) { this.s = s; } toString() { return this.s; } }
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const out = (v) => (v === undefined || v === null || v === false || v === true ? "" : v instanceof Safe ? v.s : Array.isArray(v) ? v.map(out).join("") : esc(v));
@@ -26,13 +27,13 @@ const speak = (text, rate) => new Promise((ok) => {
 });
 const one = (id, rate) => id.startsWith("noi:") ? speak(decodeURIComponent(id.slice(4)), rate) : new Promise((ok) => {
   player.onended = () => ok(true); player.onerror = () => ok(false);
-  player.src = `/eed/audio/${id}.mp3`; player.playbackRate = rate; player.play().catch(() => ok(false));
+  const me = run; nguon(id).then((u) => { if (me !== run) return ok(false); player.src = u; player.playbackRate = rate; return player.play(); }).catch(() => ok(false));
 });
 const warmed = new Set();
 /** Tải trước giọng và tranh của câu kế tiếp để bấm là có ngay. */
 export function warm(ids = [], imgs = []) {
   if (navigator.connection?.saveData) return;
-  for (const [u, img] of [...ids.flatMap((a) => String(a || "").split(",")).filter((a) => /^[0-9a-f]{16}$/.test(a)).map((a) => [`/eed/audio/${a}.mp3`]), ...imgs.filter(Boolean).map((i) => [`/eed/img/${i}`, 1])]) { if (warmed.has(u)) continue; warmed.add(u); if (img) new Image().src = u; else fetch(u, { priority: "low" }).then((r) => r.arrayBuffer()).catch(() => warmed.delete(u)); }
+  for (const [u, img] of [...ids.flatMap((a) => String(a || "").split(",")).filter((a) => /^[0-9a-f]{16}$/.test(a)).map((a) => [tep(a)]), ...imgs.filter(Boolean).map((i) => [`/eed/img/${i}`, 1])]) { if (warmed.has(u)) continue; warmed.add(u); if (img) new Image().src = u; else fetch(u, { priority: "low" }).then((r) => r.arrayBuffer()).catch(() => warmed.delete(u)); }
 }
 /** Gọi ngay trong lần chạm đầu tiên để điện thoại cho phép tự phát tiếng về sau. */
 export const unlock = () => { player.src = "/eed/audio/im-lang.wav"; player.play().catch(() => {}); };

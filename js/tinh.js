@@ -1,12 +1,12 @@
 // Bản dùng thử: thay máy chủ bằng dữ liệu lưu ngay trong trình duyệt (cùng cách tính với server/api.mjs)
-import { anyUser, content, enter, leave, resume, who } from "./khoa.js";
+import { anyUser, content, enter, isFull, leave, resume, who } from "./khoa.js";
 let catalog = [], course, gamePool, lesson, outline, reviewItem, summary, words;
 import { THEMES } from "./theme.js"; import { allDone, BONUS, grade, liveStreak, nextStreak, quests } from "./thoiquen.js"; import { cleanWord, dictOf, MAX_WORDS, ownCard, sameKey, withOthers } from "./bothe.js";
 const KEY = () => "eed-thu:" + (who?.id || "khach"), DAY = 864e5, dayOf = (t = Date.now()) => new Date(t + 7 * 36e5).toISOString().slice(0, 10);
 let mem = null;
 let dict, pool; const own = (k) => (k.startsWith("my:") && Object.hasOwn(mem?.mine || {}, k.slice(3)) ? ownCard(+k.slice(3), mem.mine[k.slice(3)], dict) : null), wordOf = (k) => own(k) || words.get(k), itemOf = (k) => { const w = own(k); return w ? withOthers(w, Object.values(mem.mine), pool) : reviewItem(k); };
 /** Nạp bài học và tiến độ của người đang dùng (chưa đăng nhập là khách). */
-async function ready() { await content(); ({ catalog, course, gamePool, lesson, outline, reviewItem, summary, words } = await import("./noidung.js")); dict = dictOf(words.values()); pool = [...dict.values()]; try { mem = JSON.parse(localStorage.getItem(KEY())); } catch { mem = null; } }
+async function ready() { await content(); ({ catalog, course, gamePool, lesson, outline, reviewItem, summary, words } = await (isFull() ? import("./noidung.js?tat-ca") : import("./noidung.js"))); dict = dictOf(words.values()); pool = [...dict.values()]; try { mem = JSON.parse(localStorage.getItem(KEY())); } catch { mem = null; } }
 const keep = () => { try { mem ? localStorage.setItem(KEY(), JSON.stringify(mem)) : localStorage.removeItem(KEY()); } catch { /* bộ nhớ đầy hoặc bị chặn */ } };
 const need = (ok, m, code) => { if (!ok) throw Object.assign(new Error(m), { code }); }, me = () => { need(mem, "Hãy chọn lộ trình trước.", "auth"); return mem; };
 const due = (u) => Object.entries(u.cards).filter(([k, c]) => !c[2] && c[1] <= Date.now() && wordOf(k)).sort((a, b) => a[1][1] - b[1][1]);
@@ -20,9 +20,9 @@ function addXp(u, xp, sec, kind, n = 1) {
 }
 const low = (a) => new Set((a || []).map((w) => String(w).toLowerCase())), pick = (b) => { const c = course(b.course); need(c && c.track === b.track, "Hãy chọn lộ trình và lớp học."); return c; };
 const R = {
-  "POST login": async (_, b) => { await enter(b.user, b.password); await ready(); return {}; },
+  "POST login": async (_, b) => { await enter(b.user, b.password); try { await ready(); } catch (e) { leave(); await ready(); throw e; } return {}; },
   "POST logout": async () => { leave(); await ready(); return {}; },
-  "GET config": async () => { if (!catalog.length) { await resume(); await ready(); } return ({ user: pub(mem), ready: !!who, accounts: !!who || (await anyUser()), name: who?.name || "", tracks: catalog, trial: true, support: "", business: "", mail: false, dip: "auto", plans: { month: { name: "", amount: 0 }, year: { name: "", amount: 0 } } }); },
+  "GET config": async () => { if (!catalog.length) { await resume(); await ready(); } return ({ user: pub(mem), ready: !!who, accounts: !!who || (await anyUser()), name: who?.name || "", tracks: catalog, trial: true, full: isFull(), support: "", business: "", mail: false, dip: "auto", plans: { month: { name: "", amount: 0 }, year: { name: "", amount: 0 } } }); },
   "POST register": (_, b) => { const c = pick(b), name = String(b.name || "").trim().slice(0, 60) || "Bạn"; mem = { name, track: c.track, course: c.id, goal: 30, theme: "", xp: 0, streak: 0, last: "", days: {}, done: {}, cards: {}, games: {}, gx: {} }; return { user: pub(mem) }; },
   "PATCH me": (_, b) => { const u = me(); if (b.course !== undefined) { const c = pick(b); u.track = c.track; u.course = c.id; } if (b.name !== undefined) { need(String(b.name).trim(), "Hãy nhập tên."); u.name = String(b.name).trim().slice(0, 60); } if (b.goal !== undefined) u.goal = b.goal; if (b.theme !== undefined) { need(!b.theme || THEMES.some((t) => t.id === b.theme), "Không có theme này."); u.theme = b.theme; } return { user: pub(u) }; },
   "POST me/delete": () => { mem = null; return {}; },
