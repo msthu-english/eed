@@ -1,5 +1,5 @@
 /* Lớp học (giáo viên và học sinh) và Sổ từ. */
-import { $, $$, api, html, icon, Safe, shape, spk, toast } from "./ui.js";
+import { $, $$, api, html, icon, Safe, toast } from "./ui.js";
 import { qrSvg } from "./qr.js";
 
 const dm = (d) => d.split("-").reverse().slice(0, 2).join("/");
@@ -59,21 +59,4 @@ export async function teachPage(id, { shell, go, cfg, user }) {
   $$("[data-out]").forEach((b) => (b.onclick = () => confirm(`Đưa ${b.dataset.name} ra khỏi lớp?`) && act("remove", { user: +b.dataset.out })));
   $("[data-del]").onclick = async () => { if (!confirm(`Xóa ${d.name}? Danh sách lớp và bài đã giao sẽ mất. Tài khoản học sinh không bị ảnh hưởng.`)) return; try { await api(`classes/${id}/delete`, {}); toast("Đã xóa lớp."); go("/lop", true); } catch (e) { toast(e.message); } };
   const c = $("[data-csv]"); if (c) c.onclick = () => csv(`${d.name} ${d.today}`, [["Tên", "Điểm tuần", "Chuỗi ngày", "Bài đã học", "Trung bình (%)", ...d.tasks.map((t) => `${t.unit}: ${t.title}`), "Học gần nhất"], ...d.students.map((s) => [s.name, s.week, s.streak, s.lessons, s.avg, ...s.marks, s.last])]);
-}
-
-const LEVEL = ["Cần ôn", "Mới học", "Đang nhớ", "Đang nhớ", "Nhớ lâu", "Nhớ lâu"];
-export async function wordBook({ shell }) {
-  const { words } = await api("words");
-  if (!words.length) return shell(html`<h1>Sổ từ</h1><div class="empty">${shape("card")}<h2>Sổ từ còn trống</h2><p>Học xong bài từ vựng đầu tiên, từ mới sẽ tự vào đây kèm nghĩa, phiên âm và cách đọc.</p><a class="btn" href="/hoc">Học bài mới</a></div>`);
-  const groups = [["", "Tất cả", () => true], ["weak", "Cần ôn", (w) => w.box === 0], ["mid", "Đang nhớ", (w) => w.box > 0 && w.box < 4], ["long", "Nhớ lâu", (w) => w.box >= 4]];
-  let now = "", q = "", max = 60;
-  shell(html`<h1>Sổ từ</h1><p class="lead">${words.length} từ bạn đã gặp. Bấm loa để nghe lại.</p><div class="book"><input type="search" placeholder="Tìm từ hoặc nghĩa" aria-label="Tìm trong sổ từ"><div class="chips" role="radiogroup" aria-label="Lọc từ">${groups.map(([k, t, f]) => html`<button type="button" role="radio" data-k="${k}">${t} <small>${words.filter(f).length}</small></button>`)}</div></div><div class="wl"></div>`, "wide");
-  const plain = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
-  const draw = () => {
-    const f = groups.find((g) => g[0] === now)[2], k = plain(q.trim()), hit = words.filter((w) => f(w) && (!k || plain(w.en).includes(k) || plain(w.vi).includes(k)));
-    $$("[data-k]").forEach((b) => b.setAttribute("aria-checked", b.dataset.k === now));
-    $(".wl").innerHTML = hit.length ? html`<ul class="wlist">${hit.slice(0, max).map((w) => html`<li>${w.img ? html`<img src="/eed/img/${w.img}" alt="" loading="lazy" width="56" height="56">` : html`<i class="noimg" lang="en">${w.en[0]}</i>`}<span><b lang="en">${w.en}</b><small>${w.ipa}</small><span>${w.vi}</span></span><em class="lv${w.box}">${LEVEL[w.box]}</em>${spk(w.a, "Nghe " + w.en)}</li>`)}</ul>${hit.length > max && html`<p><button type="button" class="btn ghost" data-more>Xem thêm ${hit.length - max} từ</button></p>`}` : html`<p class="mut">Không có từ nào khớp.</p>`;
-    const m = $("[data-more]"); if (m) m.onclick = () => { max += 120; draw(); };
-  };
-  $$("[data-k]").forEach((b) => (b.onclick = () => { now = b.dataset.k; max = 60; draw(); })); $(".book input").oninput = (e) => { q = e.target.value; max = 60; draw(); }; draw();
 }

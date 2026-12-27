@@ -17,8 +17,14 @@ export const api = async (...a) => (await import("./tinh.js")).local(...a);
 const player = new Audio();
 let run = 0;
 for (const e of ["playing", "pause", "ended"]) player.addEventListener(e, () => document.documentElement.classList.toggle("sound", e === "playing"));
-export const stop = () => { run++; player.pause(); };
-const one = (id, rate) => new Promise((ok) => {
+export const stop = () => { run++; player.pause(); window.speechSynthesis?.cancel(); };
+/** Từ người học tự thêm chưa có tệp giọng đọc thì nhờ trình duyệt đọc. */
+let saying;
+const speak = (text, rate) => new Promise((ok) => {
+  const s = window.speechSynthesis; if (!s) return ok(false); const vs = s.getVoices(), en = vs.filter((v) => /^en[-_]US/i.test(v.lang)); saying = new SpeechSynthesisUtterance(text);
+  saying.lang = "en-US"; saying.rate = rate * 0.9; const v = en.find((x) => x.localService) || en[0]; if (v) saying.voice = v; saying.onend = () => ok(true); saying.onerror = () => ok(false); s.speak(saying);
+});
+const one = (id, rate) => id.startsWith("noi:") ? speak(decodeURIComponent(id.slice(4)), rate) : new Promise((ok) => {
   player.onended = () => ok(true); player.onerror = () => ok(false);
   player.src = `/eed/audio/${id}.mp3`; player.playbackRate = rate; player.play().catch(() => ok(false));
 });
@@ -26,7 +32,7 @@ const one = (id, rate) => new Promise((ok) => {
 export const unlock = () => { player.src = "/eed/audio/im-lang.wav"; player.play().catch(() => {}); };
 /** Phát lần lượt nhiều câu; câu mới bấm sẽ ngắt câu cũ. */
 export async function play(ids, { rate = 1, gap = 350, on } = {}) {
-  const me = ++run; ids = [].concat(ids).filter(Boolean);
+  const me = ++run; window.speechSynthesis?.cancel(); player.pause(); ids = [].concat(ids).filter(Boolean);
   for (let i = 0; i < ids.length; i++) {
     on?.(i); const ok = await one(ids[i], rate);
     if (me !== run) return false;

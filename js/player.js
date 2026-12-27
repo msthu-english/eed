@@ -138,15 +138,15 @@ function mic(b, out, ans) {
 function tiles(s, box, ui, parts, sep) {
   const src = shuffle(parts), pick = [];
   if (src.length > 1 && src.join(sep) === s.ans) src.push(src.shift());
-  box.innerHTML = html`<h2 class="q">${s.q}</h2>${stage(s.img && pic(s), html`<div class="bubble">${s.a && spk(s.a, "Nghe câu")}<span>${s.vi || s.ask || "Nghe rồi xếp lại"}</span></div>`)}<div class="slots" aria-label="Câu trả lời của bạn"></div><div class="tiles"></div>`;
+  box.innerHTML = html`<h2 class="q">${s.q}</h2>${stage(s.img && pic(s), html`<div class="bubble">${s.a && !s.re && spk(s.a, "Nghe câu")}<span>${s.vi || s.ask || "Nghe rồi xếp lại"}</span></div>`)}<div class="slots" aria-label="Câu trả lời của bạn"></div><div class="tiles"></div>`;
   const draw = () => {
     $(".slots", box).innerHTML = html`${pick.map((i, n) => html`<button type="button" class="tile" data-off="${n}">${src[i] === " " ? "␣" : src[i]}</button>`)}`;
     $(".tiles", box).innerHTML = html`${src.map((x, i) => html`<button type="button" class="tile" data-on="${i}" ${pick.includes(i) ? "disabled" : ""}>${x === " " ? "␣" : x}</button>`)}`;
     ui.ready(pick.length === src.length);
   };
-  let locked = false; draw(); play(s.a);
+  let locked = false; draw(); if (!s.re) play(s.a);
   box.onclick = (e) => { const b = e.target.closest(".tile"); if (!b || locked) return; b.dataset.on ? pick.push(+b.dataset.on) : pick.splice(+b.dataset.off, 1); draw(); };
-  return () => { locked = true; const ok = pick.map((i) => src[i]).join(sep) === s.ans; $(".slots", box).classList.add(ok ? "good" : "bad"); play(s.a); return { right: +ok, total: 1, answer: ok ? "" : s.ans, note: s.t === "spell" ? s.ask : s.vi, wrong: s.t === "spell" ? s.ans : undefined }; };
+  return () => { locked = true; const ok = pick.map((i) => src[i]).join(sep) === s.ans; $(".slots", box).classList.add(ok ? "good" : "bad"); play(s.a); return { right: +ok, total: 1, answer: ok ? "" : s.ans, note: s.t === "spell" ? s.ask : s.vi || s.e, wrong: s.t === "spell" ? s.ans : undefined }; };
 }
 const qsHtml = (s) => html`<ol class="qs">${s.qs.map((q, n) => { q.os ||= q.tf ? tfs(q) : shuffle(q.o.map((o, i) => ({ o, ok: !i }))); return html`<li data-q="${n}">${q.q && html`<p lang="en">${q.q}</p>`}<div class="chips" role="radiogroup" aria-label="Câu ${n + 1}">${q.os.map((x) => html`<button type="button" class="chip" role="radio" aria-checked="false">${x.o}</button>`)}</div></li>`; })}</ol>`;
 function bindQs(s, box, ui, onPick) {

@@ -1,7 +1,7 @@
 import { plain } from "./khoa.js";
 const { letters, courses, lessons } = JSON.parse(plain());
 export const TRACKS = [
-  { id: "work", name: "Người đi làm", desc: "Giao tiếp từ con số 0" },
+  { id: "work", name: "Người đi làm", desc: "4 level, từ giao tiếp cơ bản đến đàm phán" },
   { id: "toeic", name: "Luyện thi TOEIC", desc: "Nghe, đọc và từ vựng theo từng Part" },
   { id: "kids", name: "Tiểu học", desc: "Lớp 1 đến lớp 5, học qua tranh và trò chơi" },
   { id: "school", name: "Cấp 2, cấp 3", desc: "Lớp 6 đến lớp 12, theo từng Unit" },
@@ -18,7 +18,7 @@ for (const c of courses) {
 export const course = (id) => byCourse.get(id);
 export const lesson = (id) => (Object.hasOwn(lessons, id) ? { ...lessons[id], letters, ...pickMeta(id) } : null);
 const pickMeta = (id) => { const m = meta.get(id); return { free: m.free, course: m.course, track: m.track, unit: m.unit.title }; };
-export const catalog = TRACKS.map((t) => ({ ...t, courses: courses.filter((c) => c.track === t.id).map((c) => ({ id: c.id, title: c.title, units: c.units.length })) }));
+export const catalog = TRACKS.map((t) => ({ ...t, courses: courses.filter((c) => c.track === t.id).map((c) => ({ id: c.id, title: c.title, units: c.units.length, ...(c.cefr && { cefr: c.cefr, desc: c.desc }) })) }));
 export const outline = (c) => ({ id: c.id, track: c.track, title: c.title, units: c.units.map((u) => ({ ...u, lessons: u.lessons.map((id) => ({ id, title: lessons[id].title, kind: lessons[id].kind, n: lessons[id].steps.length })) })) });
 /** Từ trong bài kèm đáp án nhiễu cùng bài, cho phần ôn tập. */
 export function reviewItem(key) {
@@ -55,14 +55,19 @@ export function summary(id) {
   }
   return { id, no: at.u.no, title: at.u.title, free: at.u.free, course: at.c.id, track: at.c.track, words: [...ws.values()], points: [...ps.values()] };
 }
-/** Kiểm tra đầu vào: chia khóa thành các chặng, mỗi chặng 4 câu trắc nghiệm lấy từ chính các Unit của chặng đó. */
+/** Kiểm tra đầu vào: chia khóa thành các chặng, mỗi chặng 4 câu trắc nghiệm lấy từ chính các Unit của chặng đó. Người đi làm: xếp level, chạy qua cả 4 level. */
 export function placement(id) {
-  const units = course(id).units.filter((u) => !u.lessons.every((l) => lessons[l].kind === "test")), n = Math.min(5, Math.max(1, Math.floor(units.length / 2))), mix = (a) => a.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-  const bands = [], steps = [];
-  for (let i = 0; i < n; i++) {
-    const us = units.slice(Math.round((i * units.length) / n), Math.round(((i + 1) * units.length) / n)), per = us.map((u) => mix(u.lessons.flatMap((l) => lessons[l].steps.filter((s) => (s.t === "mc" && !s.tf && s.o.length > 2) || s.t === "qr")))), got = [];
-    for (let k = 0; got.length < 4 && k < 12; k++) for (const p of mix(per)) if (got.length < 4 && p[k] && !got.some((g) => g.done && g.done === p[k].done)) got.push(p[k]);
-    bands.push({ unit: us[0].id, no: us[0].no, title: us[0].title, free: us[0].free, to: us.at(-1).no }); steps.push(...got.map((s) => ({ ...s, band: i })));
-  }
-  return { title: course(id).title, bands, steps };
+  const now = course(id), work = now.track === "work", list = work ? courses.filter((c) => c.track === "work") : [now], mix = (a) => a.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const bands = [], steps = [], main = (s) => s.t === "qr" || (s.t === "mc" && !s.tf && s.o.length > 2);
+  list.forEach((c, k) => {
+    const units = c.units.filter((u) => !u.lessons.every((l) => lessons[l].kind === "test")), n = work ? (k ? 2 : 1) : Math.min(5, Math.max(1, Math.floor(units.length / 2)));
+    for (let i = 0; i < n; i++) {
+      const us = units.slice(Math.round((i * units.length) / n), Math.round(((i + 1) * units.length) / n)), got = [];
+      // xếp level thì chỉ hỏi mẫu câu, ngữ pháp: câu hỏi nghĩa một từ dễ đoán, khó phân biệt level
+      const per = us.map((u) => mix(u.lessons.flatMap((l) => (work && lessons[l].kind !== "grammar" ? [] : lessons[l].steps.filter(main)))));
+      for (let j = 0; got.length < 4 && j < 12; j++) for (const p of mix(per)) if (got.length < 4 && p[j] && !got.some((g) => g.done && g.done === p[j].done)) got.push(p[j]);
+      const at = bands.length; bands.push({ course: c.id, level: work ? c.title : "", unit: us[0].id, no: us[0].no, title: us[0].title, free: us[0].free, to: us.at(-1).no }); steps.push(...got.map((s) => ({ ...s, band: at })));
+    }
+  });
+  return { title: work ? "Người đi làm: xếp level" : now.title, bands, steps };
 }
