@@ -37,7 +37,7 @@ function onForm(form, fn) {
 
 const NAV = [["/hoc", "home", "Học"], ["/choi", "game", "Trò chơi"], ["/on-tap", "review", "Ôn tập"], ["/so-tu", "book", "Sổ từ", "more"], ["/tien-do", "chart", "Tiến độ"], ["/lop", "group", "Lớp học", "more"], ["/theme", "palette", "Đổi theme", "more"], ["/tai-khoan", "gear", "Tài khoản"]];
 function shell(body, cls = "") {
-  const here = bare(location.pathname), items = user.role === "admin" ? [...NAV, ["/quan-tri", "shield", "Quản trị"]] : cfg.trial ? NAV.filter((x) => x[0] !== "/lop") : NAV;
+  const here = bare(location.pathname), items = user.role === "admin" ? [...NAV, ["/quan-tri", "shield", "Quản trị"]] : cfg.trial ? [...NAV.filter((x) => x[0] !== "/lop"), ...(cfg.admin ? [["/quan-tri", "shield", "Học viên", "more"]] : [])] : NAV;
   if (seen !== here) cls += " moi"; seen = here;
   app.innerHTML = html`<div class="shell" data-track="${user.track}"><nav aria-label="Menu chính"><a class="logo" href="/hoc"><img src="/eed/brand/logo-ngang.svg" alt="English Every Day" width="123" height="40"></a>
     ${items.map(([p, i, t, c]) => html`<a href="${p}" class="${c || ""}" ${here === p || (p === "/lop" && here.startsWith("/lop/")) ? 'aria-current=page' : ""}>${icon(i)}<span>${t}</span>${p === "/on-tap" && user.due > 0 && html`<em>${user.due > 99 ? "99+" : user.due}</em>`}</a>`)}
@@ -227,7 +227,7 @@ async function stats() {
 }
 /** Bản dùng thử: không có tài khoản nên chỉ có lộ trình, theme và xóa dữ liệu trên máy. */
 function trialAccount() {
-  shell(html`<h1>Cài đặt</h1><div class="cols"><section class="card row"><div><h2>${cfg.name || user.name}</h2><p>${cfg.full && "Tài khoản xem được tất cả Unit. "}Tiến độ chỉ lưu trong trình duyệt của máy này, không gửi đi đâu.</p></div>${cfg.ready ? html`<button type="button" class="btn ghost" data-out>Đăng xuất</button>` : !noLogin() && html`<a class="btn ghost" href="/dang-nhap">Đăng nhập</a>`}</section><form class="card tall" id="f1"><h2>Lộ trình học</h2>${picker(user.track, user.course)}<label>Tên<input name="name" value="${user.name}" maxlength="60" required></label><label>Mục tiêu mỗi ngày<select name="goal">${[[15, "Nhẹ nhàng, 1 bài"], [30, "Đều đặn, 2 bài"], [50, "Nghiêm túc, 3 bài"], [100, "Tăng tốc, 5 bài trở lên"]].map(([v, t]) => html`<option value="${v}" ${v === user.goal ? "selected" : ""}>${t}</option>`)}</select></label><p class="err" role="alert"></p><button class="btn">Lưu thay đổi</button></form>
+  shell(html`<h1>Cài đặt</h1><div class="cols"><section class="card row"><div><h2>${cfg.name || user.name}</h2><p>${cfg.full && "Tài khoản xem được tất cả Unit. "}Tiến độ chỉ lưu trong trình duyệt của máy này, không gửi đi đâu.</p></div>${cfg.ready ? html`<button type="button" class="btn ghost" data-out>Đăng xuất</button>` : !noLogin() && html`<a class="btn ghost" href="/dang-nhap">Đăng nhập</a>`}</section>${cfg.admin && html`<section class="card row"><div><h2>Quản lý học viên</h2><p>Tạo tài khoản, đổi mật khẩu, mở thêm Unit.</p></div><a class="btn" href="/quan-tri">Mở</a></section>`}<form class="card tall" id="f1"><h2>Lộ trình học</h2>${picker(user.track, user.course)}<label>Tên<input name="name" value="${user.name}" maxlength="60" required></label><label>Mục tiêu mỗi ngày<select name="goal">${[[15, "Nhẹ nhàng, 1 bài"], [30, "Đều đặn, 2 bài"], [50, "Nghiêm túc, 3 bài"], [100, "Tăng tốc, 5 bài trở lên"]].map(([v, t]) => html`<option value="${v}" ${v === user.goal ? "selected" : ""}>${t}</option>`)}</select></label><p class="err" role="alert"></p><button class="btn">Lưu thay đổi</button></form>
     <section class="card row"><div><h2>Theme</h2><p>${THEMES.find((t) => t.id === user.theme)?.name || "Mặc định, đổi theo dịp lễ"}.</p></div><a class="btn ghost" href="/theme">Đổi theme</a></section><section class="card row"><div><h2>Xóa dữ liệu</h2><p>Xóa toàn bộ tiến độ trên máy này.</p></div><button type="button" class="btn red" data-wipe>Xóa</button></section></div>${foot()}`, "wide");
   bindPicker($("#f1")); onForm($("#f1"), async (f) => { user = (await api("me", { ...f, goal: +f.goal }, "PATCH")).user; toast("Đã lưu thay đổi."); trialAccount(); });
   if (cfg.ready) $("[data-out]").onclick = async () => { await api("logout", {}); cfg = await api("config"); user = cfg.user; go("/", true); };
@@ -338,6 +338,7 @@ async function route() {
     dress();
     if (noLogin() && p === "/dang-nhap") return go(user ? "/hoc" : "/hoc-thu", true);
     if (cfg.trial && !user && cfg.ready && p === "/dang-nhap") return go("/dang-ky", true);
+    if (cfg.admin && user && p === "/quan-tri") { document.title = "Quản lý học viên · English Every Day"; await (await import("./quantri.js")).studentPage({ shell, onForm }); if (mine === turn) scrollTo(0, 0); return; }
     if (cfg.trial && /^\/(thi|phong|thi-dua|lop|nang-cap|quan-tri|nhac-hoc|bao-cao|dau-vao|dieu-khoan|quen-mat-khau|dat-lai-mat-khau)(\/|$)/.test(p)) return go(user ? "/hoc" : "/", true);
     const les = /^\/bai\/([\w-]+)$/.exec(p); delete app.dataset.track; if (les) { scrollTo(0, 0); return await lessonPage(les[1]); }
     const lv = /^\/(thi|phong)(?:\/(\d{6}))?$/.exec(p);
