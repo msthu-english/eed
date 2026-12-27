@@ -28,6 +28,12 @@ const one = (id, rate) => id.startsWith("noi:") ? speak(decodeURIComponent(id.sl
   player.onended = () => ok(true); player.onerror = () => ok(false);
   player.src = `/eed/audio/${id}.mp3`; player.playbackRate = rate; player.play().catch(() => ok(false));
 });
+const warmed = new Set();
+/** Tải trước giọng và tranh của câu kế tiếp để bấm là có ngay. */
+export function warm(ids = [], imgs = []) {
+  if (navigator.connection?.saveData) return;
+  for (const [u, img] of [...ids.flatMap((a) => String(a || "").split(",")).filter((a) => /^[0-9a-f]{16}$/.test(a)).map((a) => [`/eed/audio/${a}.mp3`]), ...imgs.filter(Boolean).map((i) => [`/eed/img/${i}`, 1])]) { if (warmed.has(u)) continue; warmed.add(u); if (img) new Image().src = u; else fetch(u, { priority: "low" }).then((r) => r.arrayBuffer()).catch(() => warmed.delete(u)); }
+}
 /** Gọi ngay trong lần chạm đầu tiên để điện thoại cho phép tự phát tiếng về sau. */
 export const unlock = () => { player.src = "/eed/audio/im-lang.wav"; player.play().catch(() => {}); };
 /** Phát lần lượt nhiều câu; câu mới bấm sẽ ngắt câu cũ. */
@@ -54,7 +60,7 @@ const P = {
   check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   fire: '<path d="M12 3c1 4 5 5.500 5 10.500A5 5 0 0 1 7 14c0-2 1-3 1.500-4.500C10 10.500 11 9 12 3z"/>', down: '<path d="m6 9 6 6 6-6"/>', play: '<path d="M7 4.500v15l12-7.500z"/>', back: '<path d="M15 5l-7 7 7 7"/>',
   word: '<path d="M4 19 9.500 5h1L16 19M6 14h8"/><path d="M19 9v10"/>', talk: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>', listen: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.500"/><rect x="17" y="14" width="4" height="6" rx="1.500"/>',
-  read: '<path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>', grammar: '<path d="M5 6h14M5 12h14M5 18h8"/>', write: '<path d="m4 20 1-5L16 4l4 4L9 19z"/>', test: '<path d="M6 3h12v18H6z"/><path d="m9 12 2 2 4-4"/>',
+  read: '<path d="M12 6c-2-1.500-5-2-9-2v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>', grammar: '<path d="M5 6h14M5 12h14M5 18h8"/>', eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', eyeoff: '<path d="M9.900 5.700A9.500 9.500 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-2.700 3.400M6.200 7.300A17 17 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4.500-1.200M4 4l16 16"/>', undo: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', write: '<path d="m4 20 1-5L16 4l4 4L9 19z"/>', test: '<path d="M6 3h12v18H6z"/><path d="m9 12 2 2 4-4"/>',
 };
 export const icon = (n) => new Safe(`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`);
 export const spk = (id, label = "Nghe") => html`<button type="button" class="spk" data-a="${id}" aria-label="${label}">${icon("sound")}</button>`;

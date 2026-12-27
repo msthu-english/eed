@@ -1,16 +1,13 @@
-import { $, $$, api, html, icon, play, shuffle, spk, stop, toast } from "./ui.js";
+import { $, $$, api, html, icon, play, shuffle, spk, stop, toast, warm } from "./ui.js";
+import { advise, canHear, canRecord, compare, hush, listen, norm, praise, record, review } from "./noi.js";
 
-const FULL = { "can't": "cannot", "won't": "will not", "shan't": "shall not", "let's": "let us" };
-const norm = (s) => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/\b(can't|won't|shan't|let's)\b/g, (m) => FULL[m]).replace(/can not/g, "cannot")
-  .replace(/n't\b/g, " not").replace(/'re\b/g, " are").replace(/'m\b/g, " am").replace(/'ll\b/g, " will").replace(/'ve\b/g, " have").replace(/\b(he|she|it|that|what|where|who|there|here)'s\b/g, "$1 is")
-  .replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
 const mark = (s) => { const [a, b, c] = s.split(/[[\]]/); return b === undefined ? s : html`${a}<u>${b}</u>${c}`; };
 const pic = (s) => (s.img ? html`<img src="/eed/img/${s.img}" alt="">` : s.glyph?.color ? html`<span class="swatch" style="background:${s.glyph.color}"></span>` : s.glyph?.text ? html`<span class="digit">${s.glyph.text}</span>` : "");
 const opt = (o) => (typeof o === "string" ? mark(o) : html`<img src="/eed/img/${o.img}" alt="${o.alt}">`);
 const tfs = (q) => ["Đúng", "Sai"].map((o) => ({ o, ok: o === q.o[0] }));
 const plain = (o) => (typeof o === "string" ? o.replace(/[[\]]/g, "") : o.alt);
 
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SR = canHear;
 const wave = html`<span class="wave" aria-hidden="true">${[9, 18, 30, 16, 36, 22, 40, 26, 14, 32, 20, 10].map((h, i) => html`<i style="height:${h}px;animation-delay:-${i * 0.13}s"></i>`)}</span>`;
 /** Tô đậm từ đang học trong câu ví dụ, kể cả khi từ có đuôi -s, -ed, -ing. */
 const lit = (x, en) => { const k = en.toLowerCase().replace(/[^a-z' -]/g, "").trim(), at = k ? x.toLowerCase().search(new RegExp(`\\b${k}`)) : -1; if (at < 0) return x; const end = at + k.length + /^[a-z]*/i.exec(x.slice(at + k.length))[0].length; return html`${x.slice(0, at)}<mark>${x.slice(at, end)}</mark>${x.slice(end)}`; };
@@ -25,10 +22,10 @@ const kinds = {
     const all = ui.words, me = all.indexOf(s), p = pic(s);
     box.innerHTML = html`<div class="wordcard"><div class="face ${p ? "" : "txt"}">${p || html`<div class="en" lang="en">${s.en}</div>`}${wave}</div>
       <div class="info">${p && html`<div class="en" lang="en">${s.en}</div>`}<div class="vi">${s.vi}</div><div class="ipa">${s.ipa}${s.pos && html` · <i>${s.pos}</i>`}</div>
-        <div class="says"><button type="button" class="btn" data-a="${s.a}">${icon("sound")} Nghe</button><button type="button" class="btn ghost" data-a="${s.a}" data-rate="0.65">Nghe chậm</button>${SR && html`<button type="button" class="btn ghost mic">${icon("mic")} Nói thử</button>`}</div><p class="heard" aria-live="polite" hidden></p>
+        <div class="says"><button type="button" class="btn" data-a="${s.a}">${icon("sound")} Nghe</button><button type="button" class="btn ghost" data-a="${s.a}" data-rate="0.65">Nghe chậm</button>${SR && html`<button type="button" class="btn ghost mic">${icon("mic")} Nói thử</button>`}</div><div class="heard" aria-live="polite" hidden></div>
         ${s.ex && html`<div class="ex">${spk(s.exA, "Nghe câu ví dụ")}<p lang="en">${lit(s.ex, s.en)}</p>${s.exVi && html`<p class="mut">${s.exVi}</p>`}</div>`}</div></div>
       ${all.length > 1 && me >= 0 && html`<div class="strip"><b>Từ ${me + 1}/${all.length}</b>${all.map((w, i) => (i <= me ? html`<button type="button" class="${i === me ? "now" : ""}" data-a="${w.a}" lang="en">${w.en}</button>` : html`<i></i>`))}</div>`}`;
-    play(s.a); if (SR) { const out = $(".heard", box), b = $(".mic", box); mic(b, out, s.en); b.addEventListener("click", () => (out.hidden = false)); }
+    play(s.a); if (SR) { const out = $(".heard", box), b = $(".mic", box); mic(b, out, s.en); }
   },
   tip(s, box) {
     box.innerHTML = html`<div class="tip"><h2>${s.title}</h2><div class="pre">${s.body}</div>${(s.ex || []).map(([en, vi, a]) => html`<div class="ex">${spk(a)}<p lang="en">${en}</p>${vi && html`<p class="mut">${vi}</p>`}</div>`)}</div>`;
@@ -111,30 +108,46 @@ const kinds = {
   },
   speak(s, box) {
     box.innerHTML = html`<h2 class="q">${s.q}</h2>${stage("", html`<div class="bubble">${spk(s.a, "Nghe mẫu")}<span lang="en">${s.ans}</span></div>${s.vi && html`<p class="mut">${s.vi}</p>`}`)}
-      ${SR ? html`<button type="button" class="btn mic">${icon("mic")} Bấm rồi nói</button><p class="heard" aria-live="polite"></p>` : html`<p>Nghe mẫu rồi đọc to theo 2 đến 3 lần. Muốn được chấm phát âm, hãy mở app bằng Chrome hoặc Edge.</p>`}`;
-    play(s.a); if (SR) mic($(".mic", box), $(".heard", box), s.ans);
+      ${SR ? html`<button type="button" class="btn mic">${icon("mic")} Bấm rồi nói</button><div class="heard" aria-live="polite"></div>` : html`${canRecord && html`<button type="button" class="btn mic" data-rec>${icon("mic")} Ghi âm rồi nghe lại</button><div class="heard"></div>`}<p class="mut">Nghe mẫu rồi nói theo 2 đến 3 lần. Trình duyệt này chưa chấm được phát âm, hãy dùng Chrome hoặc Edge để app chấm.</p>`}`;
+    play(s.a); if (SR) return void mic($(".mic", box), $(".heard", box), s.ans);
+    const b = $("[data-rec]", box); let on = null; if (b) b.onclick = async () => {
+      if (on) return on.stop(); stop(); const out = $(".heard", box); try { on = await record(); b.classList.add("live"); b.innerHTML = html`${icon("mic")} Dừng`; const url = await on.out; out.innerHTML = html`<audio controls src="${url}"></audio>`; $("audio", out).play().catch(() => {}); } catch { out.innerHTML = html`<p class="err">Chưa mở được micro. Hãy cho phép micro trong cài đặt trình duyệt.</p>`; } on = null; b.classList.remove("live"); b.innerHTML = html`${icon("mic")} Ghi âm lại`;
+    };
   },
   write(s, box) {
-    box.innerHTML = html`<h2 class="q">${s.q}</h2><p>${s.oral ? "Trả lời to từng câu, mỗi câu 2 đến 3 ý:" : "Gợi ý:"}</p><ul class="hints">${s.hints.map((h) => html`<li lang="en">${h}</li>`)}</ul>
-      ${!s.oral && html`<textarea class="field" rows="6" lang="en" spellcheck="false" aria-label="Bài viết của bạn" placeholder="Viết bài của bạn"></textarea><p class="mut" data-n>0 từ</p><button type="button" class="btn ghost" data-m>Xem bài mẫu</button><div class="passage pre" lang="en" hidden>${s.model}</div>`}`;
-    if (s.oral) return;
-    $(".field", box).oninput = (e) => ($("[data-n]", box).textContent = `${e.target.value.trim().split(/\s+/).filter(Boolean).length} từ`);
+    box.innerHTML = html`<h2 class="q">${s.q}</h2><p>${s.oral ? "Trả lời to từng câu, mỗi câu 2 đến 3 ý:" : "Gợi ý:"}</p><ul class="hints">${s.hints.map((h, i) => html`<li lang="en">${h}${s.oral && SR && html` <button type="button" class="btn ghost nho mic" data-q="${i}">${icon("mic")} Trả lời</button><div class="heard" aria-live="polite" hidden></div>`}</li>`)}</ul>
+      ${!s.oral && html`<textarea class="field" rows="6" lang="en" spellcheck="false" aria-label="Bài viết của bạn" placeholder="Viết bài của bạn"></textarea><p class="mut" data-n>0 từ</p><div class="go2 trai"><button type="button" class="btn" data-gy disabled>Góp ý bài viết</button><button type="button" class="btn ghost" data-m>Xem bài mẫu</button></div><div class="heard" aria-live="polite" hidden></div><div class="passage pre" lang="en" hidden>${s.model}</div>`}`;
+    if (s.oral) return void $$("[data-q]", box).forEach((b) => { const out = b.nextElementSibling; talk(b, out, (alts) => (out.innerHTML = notes(alts[0], { oral: true, min: 25, keys: s.keys })), { long: true }); });
+    const gy = $("[data-gy]", box), min = +(/(\d+) đến \d+ từ/.exec(s.q)?.[1] || 40); gy.onclick = () => { const out = $(".heard", box); out.hidden = false; out.innerHTML = notes($(".field", box).value, { min, keys: s.keys }); out.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+    $(".field", box).oninput = (e) => { gy.disabled = e.target.value.trim().length < 12; $("[data-n]", box).textContent = `${e.target.value.trim().split(/\s+/).filter(Boolean).length} từ`; };
     $("[data-m]", box).onclick = (e) => { $(".passage", box).hidden = false; e.target.remove(); };
   },
 };
-/** Nút micro: nghe người học nói `ans` rồi tô từ rõ, từ chưa rõ. */
-function mic(b, out, ans) {
+const RETRY = "Chưa nghe rõ. Hãy thử lại.";
+/** Nút micro dùng chung: bấm để nói, bấm lần nữa để dừng. use(các cách nghe được). */
+function talk(b, out, use, more) {
+  const idle = b.innerHTML; let halt = null; const rest = () => { halt = null; b.classList.remove("live"); b.innerHTML = idle; };
   b.onclick = () => {
-    stop(); const r = new SR(); r.lang = "en-US"; r.maxAlternatives = 3; b.disabled = true; b.classList.add("live"); out.textContent = "Đang nghe bạn nói…";
-    r.onresult = (e) => {
-      const want = norm(ans).split(" "); let best = -1, said = [];
-      for (const alt of e.results[0]) { const h = norm(alt.transcript).split(" "), n = want.filter((w) => h.includes(w)).length; if (n > best) { best = n; said = h; } }
-      out.innerHTML = html`${ans.split(/\s+/).map((w) => html`<span class="${norm(w).split(" ").every((x) => said.includes(x)) ? "ok" : "no"}">${w}</span> `)}<br><b>${best === want.length ? (want.length > 1 ? "Rõ từng từ." : "Phát âm rõ rồi.") : want.length > 1 ? `Nghe rõ ${best}/${want.length} từ. Thử lại các từ màu đỏ nhé.` : "Chưa rõ. Nghe lại rồi thử lần nữa nhé."}</b>`;
-    };
-    r.onerror = (e) => (out.textContent = e.error === "not-allowed" ? "App chưa được dùng micro. Hãy cho phép micro trong cài đặt trình duyệt." : "Chưa nghe rõ. Hãy nói gần micro hơn rồi thử lại.");
-    r.onend = () => { b.disabled = false; b.classList.remove("live"); if (out.textContent === "Đang nghe bạn nói…") out.textContent = "Chưa nghe rõ. Hãy thử lại."; }; r.start();
+    if (halt) return halt(); stop(); out.hidden = false; out.innerHTML = html`<p class="mut">Đang mở micro. Nếu trình duyệt hỏi, hãy bấm Cho phép.</p>`; b.classList.add("live"); b.innerHTML = html`${icon("mic")} Đang mở…`;
+    halt = listen({
+      ready() { b.innerHTML = html`${icon("mic")} Xong, chấm luôn`; out.innerHTML = html`<p class="nghe"><b>Nói đi, app đang nghe</b><i></i><i></i><i></i></p>`; },
+      text(t) { out.innerHTML = html`<p class="tam" lang="en">${t}</p>`; }, done(alts) { rest(); use(alts); }, fail(m) { rest(); out.innerHTML = html`<p class="err">${m || RETRY}</p>`; }, off() { rest(); out.innerHTML = ""; },
+    }, more) || null; if (!b.classList.contains("live")) halt = null;
   };
 }
+/** Chấm câu nói theo câu mẫu: tô từng từ, điểm phần trăm, mẹo sửa âm. Bấm vào từ để nghe riêng từ đó. */
+function mic(b, out, ans) {
+  let last = null;
+  talk(b, out, (alts) => {
+    const r = compare(ans, alts), tips = advise(r), bad = r.list.filter((x) => !x.ok && !x.free), up = last === null ? "" : r.pct > last ? `Tăng từ ${last}% lên ${r.pct}%. ` : ""; last = r.pct;
+    out.innerHTML = html`<div class="cham"><p class="diem"><b class="${r.pct >= 80 ? "ok" : r.pct >= 50 ? "vua" : "kem"}">${r.pct}%</b><span>${up}${praise(r.pct)}</span></p><p class="cau" lang="en">${r.list.map((x) => html`<button type="button" class="${x.ok ? "ok" : x.free ? "ten" : "sai"}" data-a="noi:${encodeURIComponent(x.w.replace(/[^\w'’-]/g, ""))}" data-rate="0.8" aria-label="${x.w}, ${x.ok ? "rõ" : x.free ? "tên riêng, không tính điểm" : "chưa rõ"}, bấm để nghe">${x.w}</button> `)}</p>${bad.length > 0 && html`<p class="mut">${bad.some((x) => x.heard) ? html`App nghe thành: ${bad.filter((x) => x.heard).slice(0, 3).map((x, i) => html`${i ? ", " : ""}“${x.key}” → “${x.heard}”`)}. ` : ""}Bấm vào từ để nghe lại.</p>`}${tips.length > 0 && html`<ul class="meo">${tips.map((t) => html`<li>${t}</li>`)}</ul>`}</div>`;
+  });
+}
+/** Khung góp ý cho phần nói hoặc viết tự do. */
+const notes = (text, o) => {
+  const r = review(text, o), left = (o.keys || []).filter((k) => !r.used.includes(k)).slice(0, 3);
+  return html`<div class="cham gy">${o.oral && html`<p class="mut">App nghe được:</p><p class="tam" lang="en">${text}</p>`}<p><b>${r.fix.length ? `${r.fix.length} chỗ nên sửa` : r.n < 4 ? "Nói hoặc viết thêm để app góp ý" : "Chưa thấy lỗi thường gặp nào"}</b></p>${r.fix.length > 0 && html`<ul class="sua2">${r.fix.map((f) => html`<li><s lang="en">${f.bad}</s> <b lang="en">${f.good}</b><small>${f.why}</small></li>`)}</ul>`}${r.used.length > 0 && html`<p>Bạn đã dùng được từ của Unit: <b lang="en">${r.used.join(", ")}</b>.</p>`}${(r.more.length > 0 || left.length > 0) && html`<p class="mut">Để hay hơn</p><ul class="meo">${r.more.map((t) => html`<li>${t}</li>`)}${left.length > 0 && !r.used.length && html`<li>Thử dùng từ của Unit: <b lang="en">${left.join(", ")}</b>.</li>`}</ul>`}<p class="mut nho">App chỉ bắt các lỗi hay gặp, không thay được giáo viên.</p></div>`;
+};
 function tiles(s, box, ui, parts, sep) {
   const src = shuffle(parts), pick = [];
   if (src.length > 1 && src.join(sep) === s.ans) src.push(src.shift());
@@ -173,10 +186,11 @@ export function start(root, { title, steps, letters = {}, minutes, quick, onDone
   const skip = $("[data-skip]", root), keep = onSave && !minutes; // giữ chỗ bài dở; đề có tính giờ thì không
   function show() {
     if (keep && at > 0) onSave({ q: queue.map((x) => [steps.indexOf(x.s), +x.again]), at, right, total, wrong: [...wrong], ms: Date.now() - t0 });
-    stop(); checked = false; fb.innerHTML = ""; foot.className = ""; main.scrollTop = 0;
+    stop(); hush(); checked = false; fb.innerHTML = ""; foot.className = ""; main.scrollTop = 0;
     const pc = Math.round((at / queue.length) * 100); $("i", bar).style.width = pc + "%"; bar.setAttribute("aria-valuenow", pc); $(".count", root).textContent = `${at + 1}/${queue.length}`;
     const old = $(".step", main), box = document.createElement("div"); box.className = "step"; old.replaceWith(box);
     const { s, again } = queue[at]; grade = undefined; $(".keys", root).innerHTML = tips(s); grade = kinds[s.t](s, box, ui);
+    for (const q of queue.slice(at + 1, at + 3)) warm([q.s.a, q.s.exA, ...(q.s.turns || []).map((t) => t.a)], [q.s.img, ...(q.s.o || []).map((o) => o?.img)]);
     if (again) box.insertAdjacentHTML("afterbegin", '<p class="again">Làm lại câu lúc nãy</p>');
     if (skip) skip.hidden = !grade; next.disabled = !!grade; next.textContent = grade ? "Kiểm tra" : "Tiếp tục";
   }
@@ -204,8 +218,9 @@ export function start(root, { title, steps, letters = {}, minutes, quick, onDone
     else if (e.key.toLowerCase() === "n" && !e.ctrlKey && !e.metaKey) $("[data-a]", main)?.click();
     else if (/^[1-4]$/.test(e.key) && !checked) $$(".opts[role=radiogroup] .opt", main)[e.key - 1]?.click();
   };
-  const end = () => { stop(); clearInterval(clock); document.removeEventListener("keydown", keys); };
+  const end = () => { stop(); hush(); clearInterval(clock); document.removeEventListener("keydown", keys); };
   if (skip) skip.onclick = () => { if (over || checked) return; total++; log.push({ s: queue[at].s, ok: false }); combo = 0; checked = true; press(); };
+  main.addEventListener("click", (e) => { if (e.target.closest("[data-a]")) hush(); }, true); // nghe mẫu thì ngắt micro, khỏi thu nhầm tiếng loa
   next.onclick = press; document.addEventListener("keydown", keys);
   $("[data-exit]", root).onclick = () => { if (at > 0 && !keep && !confirm("Thoát bài? Kết quả lần này sẽ không được lưu.")) return; if (at > 0 && keep) toast("Đã giữ chỗ. Lần sau bạn học tiếp từ đây."); end(); onExit(); };
   if (minutes) { const stopAt = t0 + minutes * 6e4, tick = () => { const l = Math.max(0, Math.round((stopAt - Date.now()) / 1000)); $(".clock", root).textContent = `${Math.floor(l / 60)}:${String(l % 60).padStart(2, "0")}`; if (!l) { toast("Hết giờ. Đây là kết quả của bạn."); finish(); } }; tick(); clock = setInterval(tick, 1000); }

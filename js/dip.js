@@ -60,6 +60,8 @@ export function setDip(mode = "auto") {
   if (!dip) return;
   const r = (a, b) => (a + Math.random() * (b - a)).toFixed(1), [kind, ...col] = dip.fall, big = kind === "snow" ? [8, 19] : [7, 14];
   layer = document.createElement("div"); layer.className = "fall"; layer.setAttribute("aria-hidden", "true");
-  layer.innerHTML = Array.from({ length: innerWidth < 760 ? 12 : 24 }, (_, i) => { const t = r(14, 26); return `<i style="left:${r(0, 98)}%;--s:${r(...big)}px;--x:${r(-60, 60)}px;animation-duration:${t}s;animation-delay:-${r(0, t)}s"><svg viewBox="-12 -12 24 24">${SHAPE[kind](col[i % col.length])}</svg></i>`; }).join("") + actors(dip.art, r);
+  layer.innerHTML = Array.from({ length: innerWidth < 760 || navigator.hardwareConcurrency <= 4 ? 9 : 20 }, (_, i) => { const t = r(14, 26); return `<i style="left:${r(0, 98)}%;--s:${r(...big)}px;--x:${r(-60, 60)}px;animation-duration:${t}s;animation-delay:-${r(0, t)}s"><svg viewBox="-12 -12 24 24">${SHAPE[kind](col[i % col.length])}</svg></i>`; }).join("") + actors(dip.art, r);
   document.body.append(layer);
+  // Trong trang học, hiệu ứng chỉ chạy khoảng 20 giây đầu rồi tan dần: đỡ tốn pin, máy yếu cuộn vẫn mượt
+  const me = layer; let n = 0; const t = setInterval(() => { if (!me.isConnected) return clearInterval(t); if (!document.querySelector(".shell") || ++n < 10) return; clearInterval(t); me.classList.add("tan"); setTimeout(() => me.remove(), 1600); }, 2000);
 }

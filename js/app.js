@@ -11,8 +11,8 @@ import { THEMES, wear } from "./theme.js";
 import { playCards } from "./the.js";
 import { badges, BONUS, MAX_FREEZE } from "./thoiquen.js";
 
-const app = $("#app"); let cfg, user, endLesson;
-const go = (p, replace) => { history[replace ? "replaceState" : "pushState"](null, "", BASE + p); route(); };
+const app = $("#app"); let cfg, user, endLesson, stale = false, seen = "";
+const go = (p, replace) => { history[replace ? "replaceState" : "pushState"](null, "", BASE + p); if (stale) return location.reload(); for (const a of $$(".shell nav a")) bare(a.getAttribute("href")) === p ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); route(); };
 /** Nhận kết quả vừa lưu: cập nhật người dùng, báo thưởng nhiệm vụ và lượt giữ chuỗi. */
 function gain(d, msg) {
   user = d.user; if (d.bonus) confetti(36, 50, 30);
@@ -38,6 +38,7 @@ function onForm(form, fn) {
 const NAV = [["/hoc", "home", "Học"], ["/choi", "game", "Trò chơi"], ["/on-tap", "review", "Ôn tập"], ["/so-tu", "book", "Sổ từ", "more"], ["/tien-do", "chart", "Tiến độ"], ["/lop", "group", "Lớp học", "more"], ["/theme", "palette", "Đổi theme", "more"], ["/tai-khoan", "gear", "Tài khoản"]];
 function shell(body, cls = "") {
   const here = bare(location.pathname), items = user.role === "admin" ? [...NAV, ["/quan-tri", "shield", "Quản trị"]] : cfg.trial ? NAV.filter((x) => x[0] !== "/lop") : NAV;
+  if (seen !== here) cls += " moi"; seen = here;
   app.innerHTML = html`<div class="shell" data-track="${user.track}"><nav aria-label="Menu chính"><a class="logo" href="/hoc"><img src="/eed/brand/logo-ngang.svg" alt="English Every Day" width="123" height="40"></a>
     ${items.map(([p, i, t, c]) => html`<a href="${p}" class="${c || ""}" ${here === p || (p === "/lop" && here.startsWith("/lop/")) ? 'aria-current=page' : ""}>${icon(i)}<span>${t}</span>${p === "/on-tap" && user.due > 0 && html`<em>${user.due > 99 ? "99+" : user.due}</em>`}</a>`)}
     ${!user.pro && html`<a class="up" href="/nang-cap">${icon("star")}<span>Mở Pro</span></a>`}</nav><main class="page ${cls}">${body}</main></div>`;
@@ -178,15 +179,22 @@ async function gamePage(g, unit) {
     catch (e) { view(html`<p class="err">Chưa lưu được kỷ lục. ${e.message}</p>`); }
   } }); }; open();
 }
+/** Biểu đồ số từ đến hạn trong 7 ngày tới (cột đầu là hôm nay, gồm cả từ quá hạn). */
+const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+function ahead(next, today) {
+  const wd = new Date(today + "T00:00Z").getUTCDay(), name = (i) => (i ? (i === 1 ? "ngày mai" : ["Chủ nhật", "thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy"][(wd + i) % 7]) : "hôm nay"), sum = next.reduce((a, b) => a + b, 0), top = next.indexOf(Math.max(...next));
+  return html`<section class="card"><h2>Lịch ôn 7 ngày tới</h2><p class="mut">${sum ? `Tổng cộng ${sum} từ. Nhiều nhất là ${name(top)}, ${next[top]} từ, khoảng ${Math.max(1, Math.round(next[top] / 5))} phút.` : "Chưa có từ nào cần ôn trong 7 ngày tới."}</p>${sum > 0 && html`<div class="week plain sap">${next.map((n, i) => html`<div class="${n ? "hit" : ""}"><span>${n || ""}</span><i style="height:${(n / next[top]) * 100}%"></i><small>${i ? WD[(wd + i) % 7] : "Nay"}</small></div>`)}</div>`}</section>`;
+}
 async function review() {
+  const mine = turn, s = user.xp || user.due || user.weak ? await api("me/stats").catch(() => null) : null; if (mine !== turn) return;
   const due = user.due > 0, weak = user.weak > 0, links = html`<p class="xem"><a href="/tong-hop">Tổng hợp theo Unit</a><a href="/so-tu">Mở sổ từ</a></p>`;
   const ways = (k) => html`<div class="go2 trai"><button type="button" class="btn big" data-run="${k}" data-kind="cards">Lật thẻ</button><button type="button" class="btn big ghost" data-run="${k}" data-kind="quiz">Làm bài tập</button></div>`, n = Math.min(user.due, 15);
   shell(html`<h1>Ôn tập</h1>${due ? html`<div class="empty">${shape("check")}<h2>${user.due} từ đến hạn</h2><p>Lượt này ôn ${n} từ, khoảng ${Math.max(1, Math.round(n / 5))} phút. Lật thẻ thì tự nhớ rồi tự chấm, làm bài tập thì chọn đáp án.</p>${ways("due")}</div>` : html`<div class="empty">${shape("check")}<h2>Hôm nay không có từ nào đến hạn</h2><p>Mỗi từ bạn học sẽ quay lại đây sau 1, 3, 7, 16 rồi 40 ngày, đúng lúc bạn sắp quên.</p><a class="btn" href="/hoc">Học bài mới</a></div>`}
-    ${weak && html`<div class="empty"><h2>Từ hay sai (${user.weak})</h2><p>Luyện lại ngay, không cần chờ đến hạn. Nhớ được thì từ đó trở về lịch ôn bình thường.</p>${ways("weak")}</div>`}${links}`);
+    ${weak && html`<div class="empty"><h2>Từ hay sai (${user.weak})</h2><p>Luyện lại ngay, không cần chờ đến hạn. Nhớ được thì từ đó trở về lịch ôn bình thường.</p>${ways("weak")}</div>`}${s && ahead(s.next, s.week[6].day)}${links}`);
   const run = async (what, kind) => {
     const { items } = await api(what === "weak" ? "review/weak" : "review"); if (!items.length) return route();
     const back = () => go("/on-tap", true), save = async (results, seconds, good, total) => { endLesson = null; try { const d = await api("review", { results, seconds }); gain(d, `Đã ôn ${total} từ, nhớ ${good}.`); back(); } catch (e) { app.innerHTML = html`<div class="result"><h1>Chưa lưu được kết quả</h1><p class="err">${e.message}</p><button type="button" class="btn big">Lưu lại</button></div>`; $("button", app).onclick = () => save(results, seconds, good, total); } };
-    endLesson = kind === "cards" ? playCards(app, { items, onExit: back, onDone: (r) => save(r.results, r.seconds, r.good, r.results.length) })
+    endLesson = kind === "cards" ? playCards(app, { items, onExit: back, onHide: async (w, off) => { user = (await api("cards", { key: w.key, off })).user; }, onDone: (r) => save(r.results, r.seconds, r.good, r.results.length) })
       : start(app, { title: "Ôn tập", steps: reviewSteps(items), quick: user.track === "kids", onExit: back, onDone: (r) => save(r.log.map((x) => ({ key: x.s.key, ok: x.ok })), r.seconds, r.right, r.total) });
   };
   $$("[data-run]").forEach((b) => (b.onclick = async () => { unlock(); b.disabled = true; try { await run(b.dataset.run, b.dataset.kind); } catch (e) { toast(e.message); b.disabled = false; } }));
@@ -214,7 +222,7 @@ async function stats() {
   const s = await api("me/stats"), max = Math.max(user.goal, ...s.week.map((d) => d.xp)), D = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
   shell(html`<h1>Tiến độ</h1><div class="nums"><div><b>${user.streak}</b><span>ngày liên tiếp</span></div><div><b>${s.lessons}</b><span>bài đã học</span></div><div><b>${s.words.n}</b><span>từ đã gặp, ${s.words.known} từ nhớ lâu</span></div><div><b>${s.minutes}</b><span>phút học</span></div></div>
     <section class="card"><h2>Điểm 7 ngày qua</h2><div class="week" style="--g:${user.goal / max}">${s.week.map((d, i) => html`<div class="${d.xp >= user.goal ? "hit" : ""}"><span>${d.xp || ""}</span><i style="height:${(d.xp / max) * 100}%"></i><small>${i === 6 ? "Nay" : D[new Date(d.day + "T00:00Z").getUTCDay()]}</small></div>`)}</div><p class="mut">Đường kẻ là mục tiêu ${user.goal} điểm mỗi ngày.</p></section>
-    <section class="card"><h2>Từ cần ôn 7 ngày tới</h2><div class="week plain sap">${s.next.map((n, i) => html`<div class="${n ? "hit" : ""}"><span>${n || ""}</span><i style="height:${(n / Math.max(1, ...s.next)) * 100}%"></i><small>${i ? D[(new Date(s.week[6].day + "T00:00Z").getUTCDay() + i) % 7] : "Nay"}</small></div>`)}</div></section>
+    ${ahead(s.next, s.week[6].day)}
     <section class="card huy"><h2>Huy hiệu</h2>${badges({ best: s.best, lessons: s.lessons, known: s.words.known }).map((b) => html`<div class="hh"><div class="ten"><b>${b.name}</b><small>${b.next ? `${b.n}/${b.next} ${b.unit}` : `${b.n} ${b.unit}, đã đủ mốc`}</small></div><ol>${b.steps.map((x, i) => html`<li class="${i < b.got ? "co" : ""}" aria-label="${x} ${b.unit}${i < b.got ? ", đã đạt" : ""}">${icon(b.icon)}<span>${x}</span></li>`)}</ol><i class="mini"><i style="width:${b.p}%"></i></i></div>`)}<p class="mut">Lỡ một ngày, app tự dùng một lượt giữ chuỗi (bạn đang có ${user.freeze}). Cứ 7 ngày liền được thêm một lượt, tối đa ${MAX_FREEZE}.</p></section>${!cfg.trial && html`<section class="card hint"><p><b>Báo cáo tuần</b><br>Xem ngày học, bài đã học, từ cần ôn, và gửi cho phụ huynh.</p><a class="btn ghost" href="/bao-cao">Mở báo cáo</a></section>`}`, "wide");
 }
 /** Bản dùng thử: không có tài khoản nên chỉ có lộ trình, theme và xóa dữ liệu trên máy. */
@@ -350,4 +358,8 @@ async function route() {
   }
 }
 route();
-if ("serviceWorker" in navigator && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) navigator.serviceWorker.register(BASE + "/sw.js").catch(() => {});
+if ("serviceWorker" in navigator && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+  // Có bản mới: vừa mở app thì tải lại luôn, đang học thì đợi lần chuyển trang kế tiếp
+  let had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had) return (had = true); stale = true; if (performance.now() < 15e3 && !$(".player,.game,.room,dialog[open],form")) location.reload(); });
+  navigator.serviceWorker.register(BASE + "/sw.js").catch(() => {});
+}
